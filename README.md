@@ -1,4 +1,4 @@
-# Darshan Shah’s Maker’s Workshop
+# Darshan's personal website
 
 A static portfolio of robotics, electronics, and other workshop projects built with Astro, React, TypeScript, Tailwind CSS, and MDX. The site generates 16 pages across Home, six sections, and nine project overviews. Four projects feature on Home. Visitors can also try the two-joint robot arm, switch themes, enable blueprint mode, and navigate with the Workshop terminal.
 
