@@ -1,0 +1,54 @@
+---
+const artwork = `${import.meta.env.BASE_URL}arm-schematic.svg`;
+---
+
+<figure class="schematic">
+  <figcaption>
+    <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" aria-hidden="true">
+      <circle cx="10" cy="10" r="5.5" />
+      <path d="M10 1v5m0 8v5M1 10h5m8 0h5" />
+    </svg>
+    Robotic arm schematic
+  </figcaption>
+  <img src={artwork} width="500" height="420" alt="Blueprint of a jointed robot arm with an open gripper above its workbench base." />
+</figure>
+
+<style>
+  .schematic {
+    position: relative;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: .45rem;
+    background: var(--panel);
+    box-shadow: 0 1.5rem 4rem #03091059;
+  }
+
+  .schematic::after {
+    position: absolute;
+    right: -.0625rem;
+    bottom: -.0625rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-right: 1px solid var(--accent);
+    border-bottom: 1px solid var(--accent);
+    border-bottom-right-radius: inherit;
+    content: '';
+    pointer-events: none;
+  }
+
+  figcaption {
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    gap: .65rem;
+    border-bottom: 1px solid var(--line);
+    padding: .65rem 1.05rem;
+    color: var(--muted);
+    font: .6875rem/1.5 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+
+  figcaption svg { flex: none; color: var(--accent); }
+  img { display: block; width: 100%; height: auto; border-radius: 0 0 .45rem .45rem; }
+</style>

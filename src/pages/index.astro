@@ -1,18 +1,144 @@
 ---
-import Layout from '../layouts/Workshop.astro';
-import RobotArm from '../components/RobotArm';
-import ProjectGrid from '../components/ProjectGrid.astro';
-import Terminal from '../components/Terminal.astro';
-import { maker, sections } from '../data/workshop';
+import ArmSchematic from '../components/ArmSchematic.astro';
+import SocialLinks from '../components/SocialLinks.astro';
+import Landing from '../layouts/Landing.astro';
+import { landing } from '../data/landing';
+
+const year = new Date().getUTCFullYear();
+const [name, accent] = landing.name.split(' ');
 ---
-<Layout title="Maker’s Workshop">
-<div class="hero">
-<section class="intro"><p class="eyebrow"><i></i> ENGINEER / MAKER / EXPLORER</p>
-<h1>Always building<br/><em>something.</em></h1>
-<p class="lead">Hi, I’m {maker.name}. Welcome to my workbench — a home for robotics, side projects, and explorations beyond the bench.</p>
-<div class="actions"><a class="primary" href="/workshop/">Explore the workshop <span>→</span></a><a class="secondary" href="/about/">About me ↗</a></div>
-</section><RobotArm client:load/></div>
-<section class="showcase"><div class="section-head"><div><p class="eyebrow"><i></i> THE WORKSHOP</p><h2>On the workbench<span>.</span></h2></div><a class="secondary" href="/workshop/">All projects →</a></div>
-<ProjectGrid/></section>
-<section class="directory"><h2>Around the workshop<span>.</span></h2><div class="directory-grid">{sections.slice(1).map(s=><a class="panel directory-link" href={'/'+s.slug+'/'}><h3>{s.title} ↗</h3><p>{s.intro}</p></a>)}<Terminal/></div></section>
-</Layout>
+
+<Landing>
+  <div class="shell">
+    <main>
+      <section class="intro" aria-labelledby="title">
+        <p class="terminal">&gt; SYSTEM INITIALIZING...<span class="cursor" aria-hidden="true"></span></p>
+        <h1 id="title">{name} <em>{accent}</em></h1>
+        <p class="subtitle">{landing.subtitle}</p>
+
+        <div class="message">
+          <h2>Something is brewing in the lab.</h2>
+          <p>{landing.description}</p>
+        </div>
+
+        <p class="status"><span class="status-light" aria-hidden="true"></span>Website under construction.</p>
+        <SocialLinks />
+      </section>
+      <ArmSchematic />
+    </main>
+
+    <footer>© {year} {landing.name}</footer>
+  </div>
+</Landing>
+
+<style>
+  .shell {
+    display: grid;
+    width: min(calc(100% - 2 * var(--gutter)), 74rem);
+    min-height: 100vh;
+    min-height: 100svh;
+    grid-template-rows: 1fr auto;
+    margin-inline: auto;
+  }
+
+  main {
+    display: grid;
+    align-items: center;
+    gap: clamp(2.4rem, 5vw, 4.75rem);
+    padding-block: clamp(3rem, 8vh, 6.5rem);
+  }
+
+  .intro { min-width: 0; }
+
+  .terminal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    color: var(--accent);
+    font: .75rem/1.5 var(--mono);
+    letter-spacing: .075em;
+  }
+
+  .cursor {
+    display: inline-block;
+    width: .48rem;
+    height: .86rem;
+    background: currentColor;
+    animation: blink 1s step-end 4;
+  }
+
+  h1,
+  h2 { font-family: var(--display); }
+
+  h1 {
+    margin-block: .9rem .8rem;
+    font-size: clamp(2.95rem, 6.9vw, 6.4rem);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -.075em;
+  }
+
+  h1 em { color: var(--accent); font-style: normal; }
+
+  .subtitle {
+    color: var(--muted);
+    font: clamp(.75rem, 1.18vw, .9rem)/1.75 var(--mono);
+    text-wrap: pretty;
+  }
+
+  .message {
+    max-width: 30rem;
+    margin-block: clamp(1.6rem, 4vw, 2.6rem) 1.55rem;
+    border-inline-start: 2px solid var(--line);
+    padding-inline-start: 1.1rem;
+  }
+
+  h2 {
+    margin-block-end: .45rem;
+    font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -.035em;
+  }
+
+  .message p { color: var(--muted); line-height: 1.7; }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    margin-block-end: 1.25rem;
+    color: var(--accent);
+    font: .8125rem/1.5 var(--mono);
+  }
+
+  .status-light {
+    flex: none;
+    width: .43rem;
+    height: .43rem;
+    margin-inline: .18rem;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 .2rem #7fe2d029;
+    animation: pulse 1.5s ease-in-out 3;
+  }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding-block: 1.1rem;
+    color: var(--muted);
+    font: .75rem/1.5 var(--mono);
+  }
+
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 .34rem #7fe2d00c; } }
+
+  @media (min-width: 50rem) {
+    main { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cursor, .status-light { animation: none; }
+  }
+</style>
