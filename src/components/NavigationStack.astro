@@ -1,0 +1,18 @@
+<ol aria-label="Mark Five navigation data flow" class="stack">
+  <li><strong>Sense motion</strong><span>LD19 laser scans, wheel encoders and gyroscope</span></li>
+  <li><strong>Map and plan</strong><span>ROS 2 Jazzy on Jetson Nano. SLAM Toolbox builds the map. AMCL and Nav2 use it to navigate.</span></li>
+  <li><strong>Drive the base</strong><span>Arduino Mega translates motion commands into wheel movement and reads the encoders.</span></li>
+</ol>
+
+<style>
+  .stack { display: grid; gap: 1.6rem; margin-block: 1rem; }
+  li { position: relative; padding: .9rem; background: var(--panel); border: 1px solid var(--rule); border-radius: .35rem; }
+  strong, span { display: block; }
+  strong { color: var(--green); }
+  span { margin-top: .35rem; font-size: .9rem; }
+  li + li::before { position: absolute; content: "↓" / ""; top: -1.65rem; left: 1rem; color: var(--amber); }
+  @media (min-width: 42rem) {
+    .stack { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    li + li::before { content: "→" / ""; top: 40%; left: -1.3rem; }
+  }
+</style>

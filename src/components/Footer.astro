@@ -1,0 +1,4 @@
+---
+import { maker, profiles } from '../data/workshop';
+---
+<footer><div class="wrap foot"><a href="/" class="brand"><span class="stamp">DS</span>{maker.name}</a><nav aria-label="Public profiles">{Object.entries(profiles).map(([name, href]) => <a href={href}>{name} ↗</a>)}</nav></div></footer>

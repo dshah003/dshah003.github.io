@@ -1,0 +1,30 @@
+---
+import { sections, maker } from '../data/workshop';
+---
+<header><div class="mast wrap">
+<a class="brand" href="/" aria-label={maker.name + ' — Home'}><span class="stamp">DS</span><span>{maker.name}<small>Maker’s Workshop</small></span></a>
+<nav aria-label="Main">{sections.map(s => <a aria-current={Astro.url.pathname.replace(/\/$/, '') === '/' + s.slug ? 'page' : undefined} href={'/' + s.slug + '/'}>{s.title}</a>)}</nav>
+<div class="tools" hidden>
+<button id="blueprint" aria-pressed="false"><span aria-hidden="true">▦</span> Blueprint</button>
+<button id="theme" title="Dark theme" aria-label="Dark theme" aria-pressed="false">◐</button>
+</div></div></header>
+<script>
+ const root = document.documentElement;
+ const theme = document.querySelector<HTMLButtonElement>('#theme')!;
+ const blueprint = document.querySelector<HTMLButtonElement>('#blueprint')!;
+ const system = matchMedia('(prefers-color-scheme: dark)');
+ function sync() {
+   theme.setAttribute('aria-pressed', String((root.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark'));
+   blueprint.setAttribute('aria-pressed', String(root.dataset.blueprint === 'on'));
+ }
+ function save(key: string, value: string) {
+   root.dataset[key] = value;
+   try { localStorage.setItem('workshop-' + key, value); } catch { /* Session-only preference. */ }
+   sync();
+ }
+ sync();
+ document.querySelector<HTMLElement>('.tools')!.hidden = false;
+ theme.onclick = () => save('theme', theme.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark');
+ blueprint.onclick = () => save('blueprint', root.dataset.blueprint === 'on' ? 'off' : 'on');
+ system.addEventListener('change', sync);
+</script>

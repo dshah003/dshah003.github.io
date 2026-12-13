@@ -1,0 +1,11 @@
+---
+description: "ReConstructAnything turns ordinary photos or video into a 3D scene you can explore in a browser, or a mesh of one object you can export for printing."
+---
+
+## From camera views to geometry
+
+Give the application several views of the same scene. COLMAP estimates where the camera was for each view, and Depth Anything 3 estimates the distance to the visible surfaces. The software combines those views into a 3D point cloud. The browser viewer lets you move around it and inspect objects labelled in the scene.
+
+A separate object workflow isolates a subject, builds a mesh, and exports an STL at a chosen size. A known dimension, such as the length of a toy car, gives that digital model a physical scale.
+
+Plain surfaces can leave too few distinctive points to match across photographs. When too few views align, the pipeline falls back to the learned depth model. A run report makes it easier to judge the result and decide whether to capture more views.

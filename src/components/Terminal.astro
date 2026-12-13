@@ -1,0 +1,21 @@
+<section class="terminal panel"><small>visitor@workshop ~</small><h2>Workshop terminal</h2>
+<p>Type <code>help</code> for commands or <code>workshop</code> to browse projects.</p>
+<form hidden><label for="command"><span aria-hidden="true">❯</span><span class="sr-only">Navigation command</span></label><input id="command" autocomplete="off" spellcheck="false" maxlength="80" placeholder="help"/><button>Run ↵</button></form>
+<output aria-live="polite"></output><noscript>Use the main navigation to explore the workshop.</noscript></section>
+<script>
+import { sections, maker } from '../data/workshop';
+const form = document.querySelector<HTMLFormElement>('.terminal form')!;
+const input = form.querySelector('input')!;
+const output = document.querySelector<HTMLOutputElement>('.terminal output')!;
+const routes = new Map<string,string>([['home','/'], ...sections.map(s => [s.slug, '/'+s.slug+'/'] as [string,string])]);
+form.hidden = false;
+form.addEventListener('submit', event => {
+ event.preventDefault();
+ const command = input.value.trim().toLowerCase();
+ const destination = routes.get(command);
+ if (destination) { location.assign(destination); return; }
+ const messages = new Map([['help', [...routes.keys(),'whoami','clear'].join(' · ')], ['whoami', maker.name + ' — ' + maker.identity], ['clear','']]);
+ output.textContent = messages.get(command) ?? 'Unknown command. Type help to see the list.';
+ input.value = '';
+});
+</script>

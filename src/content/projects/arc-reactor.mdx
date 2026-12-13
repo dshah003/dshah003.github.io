@@ -1,0 +1,11 @@
+---
+description: "Scrap fan motors and a 3D-printed stand form the housing for a desktop status display with a round screen and a ring of light."
+---
+
+## A display you can read at a glance
+
+An ESP32 runs the reactor animation on a circular TFT screen. Sixteen individually addressable LEDs around the rim give an alert its own color and pattern. The metal motor housing doubles as a touch input.
+
+The firmware is designed in layers. Power alone gives the reactor its animation and touch controls. Wi-Fi adds a clock, and Home Assistant can send alerts to the display. Keeping the core animation on the ESP32 lets the object keep its character when the network drops.
+
+The display state logic and ring patterns have passed desktop tests. The next step is to flash the ESP32 and check the behavior on the assembled hardware.

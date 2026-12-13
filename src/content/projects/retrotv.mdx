@@ -1,0 +1,11 @@
+---
+description: "A portable vintage television plays a shuffled collection of videos from a USB drive, with a Raspberry Pi supplying the programming."
+---
+
+## Back on the air
+
+The television still tunes through its antenna input. An HDMI-to-RF modulator turns the Raspberry Pi’s digital output into a signal the set can receive over coaxial cable. That lets the original screen and tuner do the work of a television again.
+
+When the Pi boots, it finds the video drive, shuffles the collection, and starts full-screen playback in VLC. A power switch makes a natural end to a viewing session, so the player periodically saves the current video and timestamp on the USB drive. The next session picks up near the same spot.
+
+[RetroTV on GitHub](https://github.com/dshah003/RetroTV)

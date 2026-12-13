@@ -1,16 +1,18 @@
 ---
+import Layout from '../layouts/Workshop.astro';
+import RobotArm from '../components/RobotArm';
+import ProjectGrid from '../components/ProjectGrid.astro';
+import Terminal from '../components/Terminal.astro';
+import { maker, sections } from '../data/workshop';
 ---
-
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout title="Maker’s Workshop">
+<div class="hero">
+<section class="intro"><p class="eyebrow"><i></i> ENGINEER / MAKER / EXPLORER</p>
+<h1>Always building<br/><em>something.</em></h1>
+<p class="lead">Hi, I’m {maker.name}. Welcome to my workbench — a home for robotics, side projects, and explorations beyond the bench.</p>
+<div class="actions"><a class="primary" href="/workshop/">Explore the workshop <span>→</span></a><a class="secondary" href="/about/">About me ↗</a></div>
+</section><RobotArm client:load/></div>
+<section class="showcase"><div class="section-head"><div><p class="eyebrow"><i></i> THE WORKSHOP</p><h2>On the workbench<span>.</span></h2></div><a class="secondary" href="/workshop/">All projects →</a></div>
+<ProjectGrid/></section>
+<section class="directory"><h2>Around the workshop<span>.</span></h2><div class="directory-grid">{sections.slice(1).map(s=><a class="panel directory-link" href={'/'+s.slug+'/'}><h3>{s.title} ↗</h3><p>{s.intro}</p></a>)}<Terminal/></div></section>
+</Layout>

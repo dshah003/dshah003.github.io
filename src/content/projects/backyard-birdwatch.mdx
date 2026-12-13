@@ -1,0 +1,11 @@
+---
+description: "A feeder camera and a laptop turn backyard visits into a searchable record of birds, with a species estimate for each sighting."
+---
+
+## From a feeder visit to a sighting
+
+A Tapo camera streams video to an Ubuntu laptop. OpenCV watches for movement at the feeder. When something moves, YOLOv8 finds the bird in the frame and a separate classifier examines that crop to estimate the species. An uncertain identification goes into a review folder.
+
+Most frames show an empty feeder. Checking for motion first lets the laptop spend its time identifying visitors when there’s something to see. Sightings stay local in CSV and SQLite, and MQTT events make them available to home automations.
+
+Darshan wrote about [building the detector](https://medium.com/@darshan.rajvi.shah/building-a-backyard-bird-watcher-with-ai-part-1-the-journey-so-far-6e875d9aacfc) and [training the species classifier](https://medium.com/@darshan.rajvi.shah/building-a-backyard-bird-watcher-with-ai-part-2-training-your-own-model-a8afde4a0f0d).
