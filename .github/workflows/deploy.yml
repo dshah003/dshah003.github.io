@@ -1,6 +1,6 @@
 name: Deploy to GitHub Pages
 
-# Manual only: publishing requires Darshan's explicit approval.
+# A manual run must select the production branch.
 on:
   workflow_dispatch:
 
@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -23,6 +24,7 @@ jobs:
           node-version: 24
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:

@@ -2,6 +2,10 @@
 
 A static portfolio of robotics, electronics, and other workshop projects built with Astro, React, TypeScript, Tailwind CSS, and MDX. The site generates 16 pages across Home, six sections, and nine project overviews. Four projects feature on Home. Visitors can also try the two-joint robot arm, switch themes, enable blueprint mode, and navigate with the Workshop terminal.
 
+## Branches
+
+Continue work on the full workshop on `develop`. The `main` branch is for production and serves the temporary Coming Soon page. To read the production preview, domain setup, and full-site release instructions locally, run `git show main:README.md`.
+
 ## Run locally
 
 Use Node.js 22.23.4 or newer. Run these commands from the repository root.
