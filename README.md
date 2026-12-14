@@ -30,6 +30,10 @@ Open [the local development site](http://localhost:4321/). For a phone preview, 
 
 Edit project names, categories, and homepage selections in [the Workshop catalog](src/data/workshop.ts). Each case study lives in [the MDX project collection](src/content/projects/). Its filename matches the catalog slug, and its frontmatter description supplies both the catalog summary and the page introduction. For example, [the Mark Five AMR entry](src/content/projects/mark-five.mdx) generates `/workshop/mark-five/`.
 
+## Add a page
+
+Use [the Workshop layout](src/layouts/Workshop.astro) for new Workshop pages. For a different page layout, use [the base layout](src/layouts/Base.astro) as its outer shell and pass metadata through the `head` slot. The base layout provides Cloudflare Web Analytics for both.
+
 ## Project documentation
 
 - [Roadmap](ROADMAP.md) tracks completed milestones, outstanding checks, and release tasks.

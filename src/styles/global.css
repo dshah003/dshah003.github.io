@@ -5,7 +5,7 @@
 
 :root {
  color-scheme:light dark;
- --canvas:light-dark(#f4f2e9,#101719); --panel:light-dark(#fffdf6,#1b2628);
+ --canvas:light-dark(#f4f2e9,#071218); --panel:light-dark(#fffdf6,#1b2628);
  --ink:light-dark(#263632,#f1f0e8); --muted:light-dark(#52645b,#a4b7ad);
  --amber:light-dark(#915617,#e8b36b); --green:light-dark(#4b6348,#a6b693);
  --rule:light-dark(#c9cdc1,#394846); --grid:color-mix(in srgb,var(--green) 6%,transparent);

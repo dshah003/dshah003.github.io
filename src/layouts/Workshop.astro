@@ -3,15 +3,35 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/global.css';
 import { maker } from '../data/workshop';
-interface Props { title: string; description?: string }
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
 const { title, description = maker.identity + ' ' + maker.tagline } = Astro.props;
 ---
-<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><meta name="description" content={description}/><title>{title} · {maker.name}</title><link rel="icon" href="/mark.svg"/>
-<script is:inline>
-try {
- for (const key of ['theme','blueprint']) {
-   const stored = localStorage.getItem('workshop-' + key);
-   if (stored) document.documentElement.dataset[key] = stored;
- }
-} catch {}
-</script></head><body><a class="skip" href="#main">Skip to content</a><Header/><main class="wrap" id="main"><div class="sheet-key" aria-hidden="true"><span>Drawing index / {title}</span><span>DS · Schematic view</span></div><slot/></main><Footer/></body></html>
+
+<Base>
+  <Fragment slot="head">
+    <meta name="description" content={description} />
+    <title>{title} · {maker.name}</title>
+    <link rel="icon" href="/mark.svg" />
+    <script is:inline>
+      try {
+        for (const key of ['theme', 'blueprint']) {
+          const stored = localStorage.getItem('workshop-' + key);
+          if (stored) document.documentElement.dataset[key] = stored;
+        }
+      } catch {}
+    </script>
+  </Fragment>
+  <a class="skip" href="#main">Skip to content</a>
+  <Header />
+  <main class="wrap" id="main">
+    <div class="sheet-key" aria-hidden="true"><span>Drawing index / {title}</span><span>DS · Schematic view</span></div>
+    <slot />
+  </main>
+  <Footer />
+</Base>
