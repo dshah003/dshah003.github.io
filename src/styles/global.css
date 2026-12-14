@@ -116,6 +116,5 @@ footer {border-top:1px solid var(--rule)}
 @media(min-width:1100px) {
  .directory-grid {grid-template-columns:repeat(12,minmax(0,1fr))}
  .directory-link {grid-column:span 4}
- .directory-link:nth-child(4),.directory-link:nth-child(5) {grid-column:span 3}
- .terminal {grid-column:span 6}
+ .terminal {grid-column:span 8}
 }

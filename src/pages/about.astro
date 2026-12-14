@@ -1,0 +1,104 @@
+---
+import Layout from '../layouts/Workshop.astro';
+import { sections, profiles, maker } from '../data/workshop';
+
+const section = sections.find(item => item.slug === 'about')!;
+const threads = [
+  {
+    title: 'Robots that plan and move',
+    text: 'Turning a goal into motion a machine can carry out.',
+    links: [['Mark Five AMR', 'mark-five'], ['Talking to Robots', 'talking-to-robots']],
+  },
+  {
+    title: 'Machines that see',
+    text: 'Cameras, depth models and even radio signals as a way to understand a space.',
+    links: [['ReConstructAnything', 'reconstruct-anything'], ['Backyard Birdwatch', 'backyard-birdwatch'], ['WiFi Mapping', 'wifi-mapping']],
+  },
+  {
+    title: 'Little things that make life easier',
+    text: 'Screens, lights and sensors that help out at the desk and in the garden.',
+    links: [['RetroTV', 'retrotv'], ['Arc Reactor', 'arc-reactor'], ['Seed Chamber', 'seed-chamber']],
+  },
+] as const;
+const elsewhere = [
+  ['GitHub', 'Code for the projects'],
+  ['Medium', 'Notes and write-ups'],
+  ['YouTube', 'Drone footage from above'],
+  ['LinkedIn', 'Professional journey'],
+] as const;
+---
+
+<Layout title={section.title} description={section.intro}>
+  <article class="section-page about">
+    <a href="/" class="eyebrow">← Maker’s Workshop</a>
+    <div class="intro">
+      <figure class="portrait">
+        <img src="/about/at-the-bench.webp" width="415" height="415" alt="Darshan in a cap and glasses, wiring the base of an orange desktop robot arm at a lab bench, with a microscope and desk lamp beside him." />
+      </figure>
+      <div>
+        <h1>Hello<span>,</span></h1>
+        <p class="kilobyte">a kilobyte about me.</p>
+        <p class="roles mono">ROBOTICIST · MECHATRONICS ENGINEER · MAKER</p>
+        <div class="prose">
+          <p>I’m {maker.name}, a robotics engineer. Building robots started as a hobby and turned into a career.</p>
+          <p>I’m intrigued by how the human mind works and everything it can do. That curiosity keeps pulling me toward physical AI, computer vision and robot planning: machines that can see the world around them, decide what to do and then act on it.</p>
+          <p>This site is my workshop. It holds the builds I make outside work, how they went, and what I’d change next time.</p>
+        </div>
+      </div>
+    </div>
+
+    <section aria-labelledby="threads">
+      <h2 id="threads">What I’ve built so far<span>.</span></h2>
+      <ul class="threads">
+        {threads.map((thread, i) => (
+          <li>
+            <span class="mono num">0{i + 1}</span>
+            <h3>{thread.title}</h3>
+            <p>{thread.text}</p>
+            <p class="links">{thread.links.map(([name, slug]) => <a href={`/workshop/${slug}/`}>{name}</a>)}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="away">
+      <h2 id="away">Away from the bench<span>.</span></h2>
+      <p class="prose">When I’m not building robots, you’ll find me hiking a trail, flying my drone or tending seedlings in the garden. <a href="/beyond-the-bench/">Beyond the Bench</a> has more on that.</p>
+    </section>
+
+    <section aria-labelledby="elsewhere">
+      <h2 id="elsewhere">Find me elsewhere<span>.</span></h2>
+      <ul class="elsewhere">
+        {elsewhere.map(([name, note]) => (
+          <li><a href={profiles[name]}><strong>{name} ↗</strong><span>{note}</span></a></li>
+        ))}
+      </ul>
+    </section>
+  </article>
+</Layout>
+
+<style>
+  .intro { display: grid; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; margin-block: 1.5rem 3rem; }
+  @media (min-width: 48rem) { .intro { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+  .portrait { margin: 0; max-width: 24rem; }
+  .portrait img { display: block; width: 100%; height: auto; border-radius: 50%; outline: 2px dashed var(--amber); outline-offset: 8px; }
+  h1 { margin-block: 0 .25rem !important; }
+  .kilobyte { font: 600 clamp(1.5rem, 3.4vw, 2.4rem)/1.15 var(--display); letter-spacing: -.03em; margin: 0 0 1rem; }
+  .roles { color: var(--green); margin: 0 0 1.5rem; }
+  .prose { max-width: 60ch; line-height: 1.75; }
+  .prose p + p { margin-top: 1rem; }
+  .prose a, .threads a { color: var(--green); text-decoration: underline; text-underline-offset: .18em; }
+  section { border-top: 1px solid var(--rule); padding-block: 2rem; }
+  h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 0 0 1.25rem; }
+  .threads, .elsewhere { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); }
+  @media (min-width: 44rem) { .threads { grid-template-columns: repeat(3, minmax(0, 1fr)); } .elsewhere { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .threads li { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 1.1rem 1.2rem; }
+  .threads h3 { font-size: 1.1rem; margin: .4rem 0 .4rem; }
+  .threads p { color: var(--muted); margin: 0; line-height: 1.6; }
+  .threads .links { margin-top: .75rem; display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .9rem; }
+  .num { color: var(--amber); }
+  .elsewhere a { display: block; height: 100%; border: 1px solid var(--rule); border-radius: 6px; padding: .9rem 1rem; background: var(--panel); }
+  .elsewhere a:hover { border-color: var(--amber); }
+  .elsewhere strong { display: block; font-family: var(--display); }
+  .elsewhere span { color: var(--muted); font-size: .85rem; }
+</style>

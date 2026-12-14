@@ -4,10 +4,10 @@ import ProjectGrid from '../components/ProjectGrid.astro';
 import RobotArm from '../components/RobotArm';
 import { sections, profiles } from '../data/workshop';
 export function getStaticPaths() {
- return sections.map(section => ({ params: { section: section.slug }, props: { section } }));
+ return sections.filter(section => section.slug !== 'about').map(section => ({ params: { section: section.slug }, props: { section } }));
 }
 const { section } = Astro.props;
-const profile = { 'field-notes': 'Medium', 'beyond-the-bench': 'YouTube', 'journey': 'LinkedIn', 'about': 'GitHub' } as const;
+const profile = { 'beyond-the-bench': 'YouTube', 'journey': 'LinkedIn' } as const;
 const external = section.slug in profile ? profile[section.slug as keyof typeof profile] : undefined;
 ---
 <Layout title={section.title} description={section.intro}><section class="section-page">

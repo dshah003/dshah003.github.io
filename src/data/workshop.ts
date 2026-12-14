@@ -8,7 +8,6 @@ export const profiles = {
 export const sections = [
   { slug: 'workshop', title: 'Workshop', intro: 'Robots, retro screens, and a little backyard curiosity. Browse the project sketchbook.' },
   { slug: 'lab', title: 'Lab', intro: 'Move a joint, follow the tip, and see how two rotations shape a robot arm’s reach.' },
-  { slug: 'field-notes', title: 'Field Notes', intro: 'Writing from the workbench. Read Darshan’s published notes on Medium.' },
   { slug: 'beyond-the-bench', title: 'Beyond the Bench', intro: 'Drone flying, hiking, travel, and gardening. Explore the view from above on YouTube.' },
   { slug: 'journey', title: 'Journey', intro: 'Follow Darshan’s professional journey on LinkedIn.' },
   { slug: 'about', title: 'About', intro: 'I’m Darshan Shah, an engineer, maker and explorer. Welcome to my personal workshop.' },
