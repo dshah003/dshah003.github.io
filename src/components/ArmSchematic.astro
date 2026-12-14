@@ -1,5 +1,5 @@
 ---
-const artwork = `${import.meta.env.BASE_URL}arm-schematic.svg`;
+import artwork from '../../public/arm-schematic.svg?raw';
 ---
 
 <figure class="schematic">
@@ -9,9 +9,22 @@ const artwork = `${import.meta.env.BASE_URL}arm-schematic.svg`;
       <path d="M10 1v5m0 8v5M1 10h5m8 0h5" />
     </svg>
     Robotic arm schematic
+    <button type="button" hidden aria-label="Pause arm animation">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+        <path class="pause" d="M3 2h3v12H3zm7 0h3v12h-3z" />
+        <path class="play" d="M3 1l11 7-11 7z" />
+      </svg>
+    </button>
   </figcaption>
-  <img src={artwork} width="500" height="420" alt="Blueprint of a jointed robot arm with an open gripper above its workbench base." />
+  <div class="drawing" set:html={artwork} />
 </figure>
+
+<script>
+  import { animateArm } from '../scripts/animateArm';
+
+  const figure = document.querySelector<HTMLElement>('.schematic');
+  if (figure) animateArm(figure);
+</script>
 
 <style>
   .schematic {
@@ -42,13 +55,26 @@ const artwork = `${import.meta.env.BASE_URL}arm-schematic.svg`;
     align-items: center;
     gap: .65rem;
     border-bottom: 1px solid var(--line);
-    padding: .65rem 1.05rem;
+    padding: .1rem .4rem .1rem 1.05rem;
     color: var(--muted);
     font: .6875rem/1.5 var(--mono);
     letter-spacing: .09em;
     text-transform: uppercase;
   }
 
-  figcaption svg { flex: none; color: var(--accent); }
-  img { display: block; width: 100%; height: auto; border-radius: 0 0 .45rem .45rem; }
+  figcaption > svg { flex: none; color: var(--accent); }
+  .drawing :global(svg) { display: block; width: 100%; height: auto; border-radius: 0 0 .45rem .45rem; }
+
+  button {
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-inline-start: auto;
+    border-radius: .3rem;
+    cursor: pointer;
+  }
+
+  button svg { margin: auto; }
+  button:hover, button:focus-visible { color: var(--accent); background: #7fe2d010; }
+  button:not(.paused) .play, button.paused .pause { display: none; }
 </style>
