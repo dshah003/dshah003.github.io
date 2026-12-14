@@ -1,11 +1,58 @@
 ---
-description: "A Python skywatching monitor checks space-weather readings for conditions associated with a possible aurora."
+description: "A small Python monitor that reads NOAA’s live space-weather feeds every five minutes and flags when the solar wind and geomagnetic activity line up for a chance of aurora."
 ---
 
-## Reading the solar wind
+import SignalChain from '../../components/SignalChain.astro';
 
-Every five minutes the monitor checks NOAA space-weather feeds. It combines the Kp index, a measure of geomagnetic activity, with solar-wind speed, density, and the north–south component of the magnetic field.
+## Why one number isn’t enough
 
-Individual readings can look promising in isolation. The monitor checks them together and writes an alert to its log when all four meet its thresholds. That gives a skywatcher a reason to look up. Local cloud cover and darkness still shape the view.
+Aurora forecasts usually lead with the Kp index, a 0-to-9 scale of how disturbed Earth’s magnetic field is. Kp says how stirred up things are, but it doesn’t say much about what the solar wind will do next. An aurora at lower latitudes needs several things at once: fast, dense solar wind, and a magnetic field in that wind pointing south (a negative *Bz*), which lets its energy couple into Earth’s field.
+
+So instead of watching one number, the monitor reads four and only raises an alert when all of them agree.
+
+<SignalChain
+  label="Diagram of the data the monitor reads and how it decides"
+  rows={[
+    {
+      title: 'Every five minutes',
+      nodes: [
+        { name: 'NOAA SWPC feeds', detail: 'Kp index, solar-wind plasma and magnetic field' },
+        { name: 'Latest readings', detail: 'The newest value from each feed' },
+        { name: 'All four thresholds', detail: 'Checked together' },
+        { name: 'Log', detail: 'An alert, or the current readings' },
+      ],
+      links: ['JSON', '', 'result'],
+    },
+  ]}
+/>
+
+## The thresholds
+
+<div class="table-scroll fit">
+  <table>
+    <caption>An alert needs every condition to hold at the same time. The values are the script’s settings.</caption>
+    <thead>
+      <tr><th scope="col">Reading</th><th scope="col">Alert when</th><th scope="col">What it means</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Kp index</th><td>4 or more</td><td>The magnetic field is already disturbed</td></tr>
+      <tr><th scope="row">Bz</th><td>Below −3 nT</td><td>The solar wind’s field points south</td></tr>
+      <tr><th scope="row">Wind speed</th><td>Above 500 km/s</td><td>Faster than typical solar wind</td></tr>
+      <tr><th scope="row">Density</th><td>Above 10 particles/cm³</td><td>More material arriving</td></tr>
+    </tbody>
+  </table>
+</div>
+
+When everything lines up, the monitor logs an aurora alert. Otherwise it logs the current readings, so a run leaves a record of how close conditions came. Space weather only says whether an aurora is likely. Cloud cover, darkness and light pollution still decide whether you can see it.
+
+## Status
+
+The script is about 70 lines and runs in a loop on any computer with Python. It was working when I wrote it in November 2025. As of December 2026, the two NOAA solar-wind feeds it reads return “not found”, while the Kp feed still works, so the script needs moving to NOAA’s current feeds.
+
+Next steps:
+
+- **Point it at NOAA’s current solar-wind data** and handle a missing feed without stopping.
+- **Send the alert somewhere useful**, such as a phone notification or the [Arc Reactor](/workshop/arc-reactor/) on my desk, instead of only a log line.
+- **Add local conditions**, such as cloud cover and whether it’s dark, so an alert means it’s worth going outside.
 
 [Aurora Alert on GitHub](https://github.com/dshah003/aurora_alert)

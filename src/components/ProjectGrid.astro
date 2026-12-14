@@ -1,6 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
-import { projects } from '../data/workshop';
+import { projects, nameParts } from '../data/workshop';
 import ProjectArt from './ProjectArt.astro';
 interface Props { catalog?: boolean }
 const { catalog = false } = Astro.props;
@@ -19,10 +19,15 @@ const selection = catalog ? projects : projects.filter(project => project.featur
           <ProjectArt art={project.art}/>
           <span class="plate-note mono">CONCEPT SKETCH</span>
         </div>}
+        {'image' in project && <div class="plate photo">
+          <img src={project.image.src} width={project.image.width} height={project.image.height} alt={project.image.alt} loading="lazy" decoding="async"/>
+          <span class="figure mono">FIG. 0{index + 1}</span>
+          <span class="plate-note mono">{project.image.note}</span>
+        </div>}
         <div class="project-caption">
           <div>
             <small>{project.category}</small>
-            <Heading>{href ? <a href={href}>{project.name}</a> : project.name}</Heading>
+            <Heading>{href ? <a href={href}>{nameParts(project.name).map((part, i) => <>{i > 0 && <wbr/>}{part}</>)}</a> : project.name}</Heading>
             {catalog && <p class="summary">{studies.get(project.slug)}</p>}
           </div>
           {href && <span class="jump" aria-hidden="true">↗</span>}
@@ -33,6 +38,9 @@ const selection = catalog ? projects : projects.filter(project => project.featur
 </div>
 
 <style>
+  .photo { --plate: #0d0f0e; --drawing: #e8e4d8; }
+  .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .photo .mono { z-index: 1; text-shadow: 0 1px 2px #000; }
   .summary { margin-top: .65rem; color: var(--muted); font-size: .93rem; }
   .project-caption { align-items: baseline; }
   .project-caption > div { min-width: 0; overflow-wrap: anywhere; }

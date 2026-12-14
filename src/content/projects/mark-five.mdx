@@ -1,0 +1,139 @@
+---
+description: "Mark Five is a home-built mobile robot on an IKEA utility cart. It maps the house with a spinning lidar, works out where it is on that map and drives itself to a chosen spot, doorways included."
+---
+
+import SignalChain from '../../components/SignalChain.astro';
+import StepFlow from '../../components/StepFlow.astro';
+
+<figure>
+  <img src="/projects/mark-five/sensor-deck.webp" width="960" height="640" alt="Mark Five’s electronics basket on a black utility cart, with a silver depth camera clamped to an upright and a round lidar mounted below it." />
+  <figcaption>The sensor corner of the cart. The RealSense depth camera sits above the LD19 lidar, and the Jetson, Arduino and motor drivers ride in the basket.</figcaption>
+</figure>
+
+## What it does
+
+On its first trip through the house, Mark Five uses a spinning lidar to measure the distance to the walls and furniture around it. As the robot moves, SLAM Toolbox lines up successive scans to work out where the robot is and draw a floor map at the same time. That process is called *simultaneous localization and mapping*, or SLAM.
+
+On later trips the robot reuses the saved map. It starts up knowing it is parked at its dock, then a localization algorithm called AMCL keeps matching fresh scans against the walls it already knows. Give it a goal on the map and Nav2 plans a route and steers the wheels along it.
+
+The test that mattered most was a doorway. The cart is about 40 cm wide and the doorway leaves only a little room on each side. On the current map, the robot drove from its dock through the doorway into the corridor along a 7.75 m route and stopped about 6 cm and 1.3° from the goal.
+
+## From tank treads to a utility cart
+
+The first Mark Five was a small tracked rover with a 3D-printed arm on top, driven by an Arduino and a Jetson Nano.
+
+<figure>
+  <img src="/projects/mark-five/mark-five-v1-tracked.webp" width="1100" height="896" loading="lazy" alt="The first Mark Five: a small black tracked rover with an acrylic deck, a silver depth camera on the front, two antennas at the back and a black 3D-printed servo arm with a large gripper." />
+  <figcaption>The first, tracked version of Mark Five, with the depth camera on the nose and a 3D-printed servo arm. The background has been edited out.</figcaption>
+</figure>
+
+The current version is built on an IKEA RÅSKOG utility cart, an idea borrowed from the XLeRobot project. The cart’s baskets hold a portable power station and the electronics. The aim is a mobile manipulation platform with room for an SO-101 arm. The robot’s 3D model in ROS uses the cart’s actual CAD geometry, checked against a tape measure. That way the navigation software knows exactly where the lidar and camera sit and how far the cart’s nose sticks out.
+
+The move also brought a sensor change. The early maps came from the depth camera, whose 87° field of view sees only a slice of the room at a time. Combined with heading estimated from the wheels alone, the result was a smeared fan of a single room. An LD19 lidar, which sees all the way around the robot ten times a second, produced the first structurally correct map of the house a few days after it was installed.
+
+<div class="pair">
+  <figure>
+    <img src="/projects/mark-five/depth-camera-map.webp" width="435" height="369" loading="lazy" alt="A fan-shaped occupancy map of a single room with ragged, smeared edges." />
+    <figcaption>Before: a depth-camera map of one room. The ragged fan shape comes from the camera’s narrow view and drifting heading.</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/mark-five/slam-map.webp" width="835" height="895" loading="lazy" alt="Indoor occupancy map showing a long passage connecting two wider mapped areas. Dark outlines trace walls around the light floor space." />
+    <figcaption>After: an early lidar map of several rooms and the corridor between them. Light areas are open floor, dark edges are walls and gray-green areas are unexplored.</figcaption>
+  </figure>
+</div>
+
+## How it knows where it is
+
+Two sources of position information run side by side. Wheel encoders and a gyroscope are fast but drift over time. The lidar is slower but anchors the robot to real walls.
+
+<SignalChain
+  label="Diagram of how Mark Five estimates its position from motion sensors and from the lidar"
+  rows={[
+    {
+      title: 'Short term: dead reckoning',
+      nodes: [
+        { name: 'Encoders and gyro', detail: 'Wheel rotation, plus turn rate from the ICM-20948' },
+        { name: 'EKF', detail: 'Extended Kalman filter fuses the two' },
+        { name: 'Odometry', detail: 'Smooth, fast estimate that drifts over time' },
+      ],
+      links: ['raw', 'fused'],
+    },
+    {
+      title: 'Long term: matching the map',
+      nodes: [
+        { name: 'LD19 lidar', detail: '360° distance scan at 10 Hz' },
+        { name: 'SLAM Toolbox or AMCL', detail: 'Builds the map, or finds the robot on a saved one' },
+        { name: 'Position on the map', detail: 'Corrects the drift in odometry' },
+      ],
+      links: ['/scan', 'pose'],
+    },
+  ]}
+/>
+
+The two layers check each other. On the current map, with the robot parked at its dock, 92% of lidar points land within 10 cm of a mapped wall.
+
+## From a goal to the wheels
+
+A navigation goal passes through several layers before it moves a motor. Each layer can slow the robot down or stop it.
+
+<StepFlow
+  label="Path of a navigation goal from the planner down to the motors"
+  steps={[
+    { title: 'Set a goal', detail: 'A point is chosen on the saved map, either clicked in RViz or sent by software.' },
+    { title: 'Plan the route', detail: 'Nav2’s NavFn planner searches the map for a path that keeps the cart’s rectangular footprint clear of walls.' },
+    { title: 'Follow it', detail: 'A Regulated Pure Pursuit controller steers along the path at about 0.15 m/s and slows near obstacles.' },
+    { title: 'Check for collisions', detail: 'A collision monitor compares each command against fresh lidar points inside the robot’s true outline and stops motion that would hit something.' },
+    { title: 'Last-hop safety watchdog', detail: 'On the Jetson, a watchdog caps speed at 0.20 m/s and 1.0 rad/s. When software is driving, it stops the robot and cancels the goal if that software’s heartbeat goes quiet for 1 second.' },
+    { title: 'Drive the motors', detail: 'A serial bridge passes the command to the Arduino Mega, which runs the motor drivers and reads the encoders. The firmware stops both wheels by itself after 1 second without a command.' },
+  ]}
+/>
+
+## Notes from the debugging log
+
+Most of the work on Mark Five has been tracking down why the robot behaves strangely, then measuring until the cause is certain. A few favorites:
+
+### The lidar that threw away most of its scans
+
+The maps were weak in turns and varied from run to run. The cause turned out to be the lidar driver: it published however many points it caught in each revolution, which varied between 501 and 505 with motor speed. SLAM Toolbox locks onto the point count of the first scan and silently drops every scan with a different count, so about 80% of scans were being discarded. Patching the driver to always publish 504 evenly spaced angle bins, leaving any empty bins blank, fixed the drop-outs.
+
+### The robot that froze in open space
+
+After a change, Mark Five refused to move at all, even with nothing nearby. One of the cart’s own front tubes sat just 1° outside the angle range being cropped out of the lidar scan. The collision monitor saw the tube as an obstacle permanently inside the robot’s outline, so it blocked every command in every direction. Widening the crop and giving the collision monitor the robot’s true body outline, without extra padding, fixed it.
+
+### The gyro that undercounted turns
+
+The robot lost its heading after spinning in place. Full turns over a tape mark on the floor, checked against scan-to-scan matching, showed that the gyro reported about 2–3% less rotation than actually happened. That works out to 11–13° lost per full turn after fusion. A scale factor of 1.025 brought the error down to about 1–3° per turn. An earlier fix had already stopped the heading creeping by about 4° per minute while standing still: it switched on the gyro chip’s built-in low-pass filter and added a two-second bias calibration at startup.
+
+### The serial bridge that ate a CPU core
+
+Localization kept falling behind while the robot drove. The Jetson Nano was overloaded, and the biggest consumer was the small program that talks to the Arduino. It was checking the serial port in a tight loop and using about 90% of a CPU core while idle. Switching to a blocking read cut it to about 4%.
+
+## How it got here
+
+<StepFlow
+  label="Mark Five build timeline"
+  steps={[
+    { title: 'April 2024: first wheels turn', detail: 'An Arduino drives the motors and reads the wheel encoders. A ROS 1 setup in Docker follows that summer.' },
+    { title: 'December 2025: ROS 2', detail: 'The code moves to ROS 2 Jazzy, and SLAM Toolbox mapping is added.' },
+    { title: 'Early 2026: tracked rover', detail: 'The first Mark Five maps with its depth camera and fuses wheel odometry with an EKF.' },
+    { title: 'July 2026: cart and lidar', detail: 'The robot moves onto the RÅSKOG cart, gains the LD19 lidar and makes its first full map of the house.' },
+    { title: 'October 2026: through the doorway', detail: 'A clean remap, startup localization at the dock, a doorway route that succeeds and the new safety watchdog.' },
+  ]}
+/>
+
+## What’s next
+
+- **Talking to it.** An agent layer lets a language model send the robot to named places through the same Nav2 actions, inside a geofence derived from the map and behind the safety watchdog. It has been tested against a simulated navigation server and is not yet driving the robot on its own.
+- **Seeing in 3D.** Adding the depth camera to the obstacle map would let the robot spot things below or above the lidar’s scan plane, 22.5 cm off the floor.
+- **An arm.** The cart was chosen with room for an SO-101 arm on top.
+
+## Hardware
+
+- IKEA RÅSKOG cart with a differential drive and a portable power station
+- NVIDIA Jetson Nano running ROS 2 Jazzy in Docker
+- Arduino Mega with BTS7960 motor drivers and wheel encoders
+- LD19 2D lidar
+- ICM-20948 inertial sensor, gyroscope only
+- Intel RealSense D435 depth camera
+
+Code, configuration, CAD files and a detailed progress log are in the [Mark Five repository on GitHub](https://github.com/dshah003/mark_five_amr).

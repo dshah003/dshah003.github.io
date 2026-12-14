@@ -1,11 +1,108 @@
 ---
-description: "Two ESP32 radios sense movement in a room by measuring how a person changes the Wi-Fi signal traveling between them."
+description: "Viral videos claim your WiFi can see you. I tested that with two hobby ESP32 boards. They reliably caught someone walking through a room, struggled with someone standing still and couldn’t see normal breathing at all."
 ---
 
-## Reading the room through radio echoes
+import SignalChain from '../../components/SignalChain.astro';
+import StepFlow from '../../components/StepFlow.astro';
 
-A Wi-Fi signal reaches its receiver along several paths as it reflects off nearby surfaces. The receiver measures those paths across many narrow frequency bands. Together, the readings form a changing picture of the radio channel, called *channel state information*.
+## Can your WiFi really see you?
 
-One ESP32 sends packets and the other measures the channel. A Python monitor first learns the variation in an empty room. It then smooths incoming readings and compares them with that baseline to produce a motion score.
+Short videos keep claiming that home WiFi can see where you are, what pose you’re in and how many people are in the house. I wanted to know how much of that holds up, so I spent an evening turning a pair of hobby boards into WiFi sensors, recording the raw signal and running two experiments: a person moving through a room, and a person breathing.
 
-In a recorded test, walking between the boards produced a clear change. Someone standing still was harder to distinguish from normal fluctuations. That difference sets a practical limit on what this single link can tell you about occupancy.
+## What WiFi actually measures
+
+A WiFi signal isn’t one frequency. It is split into dozens of narrow ones called *subcarriers*. To decode a packet, a radio has to measure how strong and how delayed each subcarrier arrived, and that measurement is called *channel state information*, or CSI. Most devices use it internally and throw it away. Some chips can be made to print it.
+
+The signal also doesn’t travel in one straight line. It bounces off walls, furniture and people, and the copies add up or cancel differently on each subcarrier. A body is mostly water, which strongly affects 2.4 GHz signals, so moving changes that pattern of echoes.
+
+What comes out is 64 numbers, about 100 times a second, that change when something in the room changes. There are no pixels. Each pair of radios that can hear each other gives one *link*, a single line of sensing through the space, and anything richer than “something moved near this link” has to be inferred from those numbers.
+
+## The setup
+
+<SignalChain
+  label="Diagram of the one-link WiFi sensing setup"
+  rows={[
+    {
+      title: 'One link across a room',
+      nodes: [
+        { name: 'Talker ESP32', detail: 'Sends about 100 small packets a second' },
+        { name: 'Listener ESP32', detail: 'Measures 64 subcarriers per packet' },
+        { name: 'Linux laptop', detail: 'Python motion score and logging' },
+      ],
+      links: ['private 2.4 GHz link', 'USB serial'],
+    },
+  ]}
+/>
+
+The boards are ESP32-DevKitC-32s running [ESP32-CSI-Tool](https://github.com/StevenMHernandez/ESP32-CSI-Tool), an open-source firmware that makes the chip print its CSI. The two boards run their own private network, separate from the home WiFi, and sit on opposite sides of the room. The laptop’s own WiFi card plays no part. It just reads the listener over USB.
+
+Getting there took longer than the experiments. The tool only builds on a 2021 version of Espressif’s toolkit, which won’t install on a current Linux system, so it runs inside Espressif’s official Docker image. None of it is hard, but it is a long way from “anyone can do this with their router.”
+
+## Experiment 1: is someone moving?
+
+This worked. The method is deliberately simple, with no machine learning involved.
+
+<StepFlow
+  label="How the presence monitor turns CSI into a motion score"
+  steps={[
+    { title: 'Learn the empty room', detail: 'For the first 2 seconds, about 200 packets, the script assumes nobody is there and learns each subcarrier’s normal value and normal jitter.' },
+    { title: 'Score each packet', detail: 'How far the 64 subcarriers are from normal, in units of their own jitter, averaged across all of them.' },
+    { title: 'Smooth', detail: 'A median over the last 10 packets removes one-off spikes.' },
+    { title: 'Decide', detail: 'A score above 2.5 prints PRESENT.' },
+  ]}
+/>
+
+<figure>
+  <img src="/projects/wifi-mapping/motion-score.webp" width="1344" height="586" loading="lazy" alt="Line chart of the motion score over 44 seconds. For the first 20 seconds, with the room empty, it stays between about 0.5 and 1.5. After walking in at 20 seconds it jumps to a peak of 4.56 within three seconds, falls back to around 1 by 26 seconds, and crosses the 2.5 threshold once more at about 35 seconds." />
+  <figcaption>The motion score from a 44-second recording on 4 October 2026: an empty room for 20 seconds, then walking between the boards.</figcaption>
+</figure>
+
+The empty room scored 0.6 to 1.0 with no false alarms over about 2,000 packets, and walking between the boards pushed it to 3 to 5 within seconds. The weak spot is stillness. A person standing still scored only about 2 to 3.5, right on the threshold, so the readout flickered. CSI is good at change, and much less good at a motionless body.
+
+## Experiment 2: can it see me breathing?
+
+Mostly no. Breathing moves the chest a few millimeters at around 6 to 30 breaths a minute, so the analysis looks for a slow, steady rhythm shared across the subcarriers. On synthetic data it recovered 10, 15 and 24 breaths a minute almost exactly. On real recordings, sitting in an ordinary spot next to the line between the boards, it found nothing useful. It missed normal breathing and reported false rhythms in the empty room.
+
+That wasn’t just the algorithm missing something. While I breathed normally, the signal had *less* energy at my breathing rate than the empty room did. The best single subcarriers showed nothing, and neither did the phase data. A few likely reasons:
+
+- **Resolution.** The ESP32 reports each value as a small whole number, and a few millimeters of chest movement may be smaller than one step.
+- **Automatic gain control.** The receiver keeps rescaling the whole signal. Even in the empty room, 65% of all variation was one pattern shared by every subcarrier, which buries anything subtle.
+- **Geometry.** Published ESP32 breathing results usually put the person directly between boards about a meter apart.
+
+### The best-case retry
+
+So I gave it every advantage: boards 1 to 1.5 m apart at chest height, my chest directly on the line between them, and a fresh empty-room recording in the same arrangement.
+
+<figure>
+  <img src="/projects/wifi-mapping/breathing-spectrum.webp" width="1344" height="664" loading="lazy" alt="Line chart of signal power by rate from 4 to 30 cycles per minute for three recordings. Deep breathing peaks at about 4 right at its true rate of 10 per minute. Normal breathing shows no peak at its true rate of 14 per minute. The empty room has the tallest peak of all, about 5.2 at 7.5 per minute, plus a second peak near 15 per minute." />
+  <figcaption>How strongly each 2.5-minute recording repeats at each rate. Deep breathing peaks at its true rate, but the empty room has a taller rhythm of its own.</figcaption>
+</figure>
+
+Deep, deliberate breathing at 10 a minute showed up: over the whole recording, the strongest rhythm was 10.1 a minute, with 3.7 times the empty room’s energy at that rate. Normal breathing at 14 a minute didn’t.
+
+<figure>
+  <img src="/projects/wifi-mapping/breathing-slices.webp" width="1344" height="572" loading="lazy" alt="Dot chart of the strongest rhythm in each of 13 thirty-second slices per recording. For deep breathing, 6 of 13 dots fall within 1.5 per minute of the true rate of 10. For normal breathing, 0 of 13 dots fall near the true rate of 14. The empty room's dots cluster around 7 to 8 per minute." />
+  <figcaption>The strongest rhythm in each 30-second slice. Deep breathing won 6 of 13 slices, and normal breathing won none.</figcaption>
+</figure>
+
+Over shorter stretches, even deep breathing won only about half the time, so a live readout would be wrong as often as right.
+
+The empty room taught me the most. With nobody there, something in the room produced a steady rhythm about every 8 seconds, and the breathing detector reported it as **7.5 breaths per minute** in 17 of 25 windows. Without that control recording, I would have published a breathing detection from an empty room.
+
+## What’s real and what’s hype
+
+The viral claims trace back to real research done under conditions the clips leave out. The best-known WiFi pose result, [DensePose From WiFi](https://arxiv.org/abs/2301.00250) from Carnegie Mellon, used routers with three antennas each, was trained against a camera-based pose model in the same rooms, and lost a lot of accuracy in a layout it hadn’t trained on.
+
+- **Real:** two cheap boards and an evening of work made a dependable “someone is moving here” sensor that works in the dark and never records an image.
+- **Overstated:** ordinary routers don’t expose this data at all. It took specific chips, research firmware and a dedicated radio link.
+- **Not shown here:** pose, and normal breathing.
+
+When the next clip comes along, it’s worth asking what hardware was used, whether a camera was involved in training, whether it was tested in an unfamiliar room, and whether there was an empty-room control.
+
+## What’s next
+
+Four more boards are waiting. The plan is ordered by how much information each added device brings:
+
+- **More from the same link:** recognizing activities such as walking, sitting or falling from labeled recordings, using phase as well as amplitude, and adding hysteresis so a still person doesn’t flicker.
+- **Several links in one room**, crossing each other, to tell which part of the room someone is in.
+- **The whole house**, using the home router as the talker so each room needs only one listener board. The open problem is getting each board’s data out without a USB cable per room.

@@ -14,14 +14,16 @@ export const sections = [
   { slug: 'about', title: 'About', intro: 'I’m Darshan Shah, an engineer, maker and explorer. Welcome to my personal workshop.' },
 ] as const;
 export const projects = [
-  { slug: 'mark-v-amr', name: 'MARK V AMR', category: 'Mobile robotics', featured: true, art: 'rover' },
+  { slug: 'mark-five', name: 'Mark Five AMR', category: 'Mobile robotics', featured: true, art: 'rover' },
   { slug: 'retrotv', name: 'RetroTV', category: 'Retro electronics', featured: true, art: 'tv' },
   { slug: 'backyard-birdwatch', name: 'Backyard Birdwatch', category: 'Backyard nature', featured: true, art: 'bird' },
   { slug: 'talking-to-robots', name: 'Talking to Robots (SO-101)', category: 'Robot arms', featured: true, art: 'arm' },
-  { slug: 'arc-reactor', name: 'Arc Reactor', category: 'Desk electronics', featured: false },
-  { slug: 'reconstruct-anything', name: 'ReConstructAnything', category: '3D reconstruction', featured: false },
+  { slug: 'arc-reactor', name: 'Arc Reactor', category: 'Desk electronics', featured: false, image: { src: '/projects/arc-reactor/card.webp', width: 600, height: 430, alt: 'The arc reactor lit cyan, with copper motor windings around a ring of LEDs and a round screen showing the time.', note: 'PHOTO' } },
+  { slug: 'reconstruct-anything', name: 'ReConstructAnything', category: '3D reconstruction', featured: false, image: { src: '/projects/reconstruct-anything/card.webp', width: 600, height: 430, alt: 'Top-down view of a 3D point cloud of a room rebuilt from a walkthrough video, with red dots tracing the path the camera walked.', note: 'RUN OUTPUT' } },
   { slug: 'wifi-mapping', name: 'WiFi Mapping', category: 'Radio sensing', featured: false },
   { slug: 'aurora-alert', name: 'Aurora Alert', category: 'Space weather', featured: false },
   { slug: 'seed-chamber', name: 'Seed Chamber', category: 'Gardening', featured: false },
 ] as const;
 export type Project = typeof projects[number];
+/** Splits a CamelCase name where a line break reads naturally (ReConstruct|Anything). */
+export const nameParts = (name: string) => name.split(/(?<=[a-z]{4})(?=[A-Z][a-z]{3,})/);

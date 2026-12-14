@@ -1,0 +1,50 @@
+---
+/**
+ * Single-series horizontal bar chart rendered as a real table, so the data is
+ * readable without CSS, JavaScript or sight. One series means one color and no
+ * legend; every value is printed beside its bar.
+ */
+interface Item { label: string; value: number; display?: string; note?: string }
+interface Props { title: string; items: Item[]; max?: number; unit?: string; columns: [string, string]; caption?: string }
+
+const { title, items, max, unit = '', columns, caption } = Astro.props;
+const top = max ?? Math.max(...items.map(item => item.value));
+const pct = (value: number) => (top > 0 ? (value / top) * 100 : 0);
+---
+
+<figure class="bars">
+  <table>
+    <caption>{title}</caption>
+    <thead>
+      <tr><th scope="col">{columns[0]}</th><th scope="col">{columns[1]}</th></tr>
+    </thead>
+    <tbody>
+      {items.map(item => (
+        <tr>
+          <th scope="row">{item.label}</th>
+          <td>
+            <span class="track" aria-hidden="true"><span class="bar" style={`width:${pct(item.value)}%`}></span></span>
+            <span class="value">{item.display ?? `${item.value}${unit}`}</span>
+            {item.note && <span class="note">{item.note}</span>}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .bars { margin-block: 1.75rem; padding: 1rem 1.1rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  caption { margin-bottom: .75rem; text-align: left; font-family: var(--display); font-weight: 650; font-size: 1rem; color: var(--ink); }
+  thead th { padding-bottom: .4rem; color: var(--muted); font: .66rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; text-align: left; }
+  tbody th { width: 38%; padding: .3rem .75rem .3rem 0; font-weight: 500; text-align: left; vertical-align: middle; }
+  td { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .6rem; padding: .3rem 0; }
+  .track { flex: 1 1 6rem; min-width: 4rem; }
+  .bar { display: block; height: .7rem; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--green); }
+  .value { flex: 0 0 3.4rem; font: .8rem var(--mono); font-variant-numeric: tabular-nums; }
+  .note { flex-basis: 100%; color: var(--muted); font-size: .78rem; }
+  figcaption { margin-top: .75rem; color: var(--muted); font-size: .85rem; }
+  @media (forced-colors: active) { .bar { background: CanvasText; } }
+</style>

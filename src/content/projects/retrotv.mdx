@@ -1,11 +1,96 @@
 ---
-description: "A portable vintage television plays a shuffled collection of videos from a USB drive, with a Raspberry Pi supplying the programming."
+description: "A $5 estate-sale portable TV had nothing left to receive after analog broadcasting ended. Now a Raspberry Pi runs its own always-on channel through the original antenna input."
 ---
 
-## Back on the air
+import SignalChain from '../../components/SignalChain.astro';
+import StepFlow from '../../components/StepFlow.astro';
 
-The television still tunes through its antenna input. An HDMI-to-RF modulator turns the Raspberry Pi’s digital output into a signal the set can receive over coaxial cable. That lets the original screen and tuner do the work of a television again.
+<figure class="portrait">
+  <img src="/projects/retrotv/bentley-portable.webp" width="1000" height="1244" alt="A gray Bentley portable television seen from the front left, with a carry handle on top, a telescoping antenna raised at the back, a small screen with a deep hood, and a control panel with a channel dial and four knobs." />
+  <figcaption>The Bentley portable, with its carry handle up and telescoping antenna raised. The background has been edited out.</figcaption>
+</figure>
 
-When the Pi boots, it finds the video drive, shuffles the collection, and starts full-screen playback in VLC. A power switch makes a natural end to a viewing session, so the player periodically saves the current video and timestamp on the USB drive. The next session picks up near the same spot.
+## A $5 find with nothing to watch
 
-[RetroTV on GitHub](https://github.com/dshah003/RetroTV)
+I found this Bentley portable television at an estate sale for $5. It looked to be in good condition, but it couldn’t show anything. The set only understands one kind of input: an analog TV signal arriving at its antenna. In the United States, full-power stations stopped broadcasting analog signals in 2009. Modern digital broadcasts are invisible to a tuner like this one, so the TV had nothing to pick up.
+
+Rather than gut the set and wire a modern screen into the case, I wanted to keep the original tuner and picture tube doing their jobs. That meant putting a signal back on the air for just one TV.
+
+## Becoming the broadcast station
+
+The key part is an **HDMI-to-RF modulator**. It’s a small box that does a TV station transmitter’s job on the scale of one cable. It takes digital picture and sound over HDMI and converts them into an analog TV signal on a single channel. That RF signal travels over coaxial cable into the TV’s antenna input.
+
+To the television, that looks like an ordinary local station. Tune to the modulator’s channel with the knob on the side of the set, and the picture comes in.
+
+<SignalChain
+  label="Signal path diagram comparing how the TV originally received programs with how RetroTV feeds it now"
+  rows={[
+    {
+      title: 'Then: broadcast television',
+      nodes: [
+        { name: 'TV station', detail: 'Transmitter broadcasts analog channels' },
+        { name: 'Telescoping antenna', detail: 'Picks up VHF and UHF signals' },
+        { name: 'Bentley TV', detail: 'Tuner, speaker and picture tube' },
+      ],
+      links: ['over the air', 'antenna input'],
+    },
+    {
+      title: 'Now: RetroTV',
+      nodes: [
+        { name: 'USB drive', detail: 'Video library and saved playback state', added: true },
+        { name: 'Raspberry Pi 3', detail: 'Shuffles videos and plays them in VLC', added: true },
+        { name: 'HDMI-to-RF modulator', detail: 'Turns HDMI into an analog TV channel', added: true },
+        { name: 'Bentley TV', detail: 'Same tuner, speaker and picture tube' },
+      ],
+      links: ['USB', 'HDMI', 'RF coax'],
+    },
+  ]}
+  legend="Dashed outlines mark the parts added for RetroTV. The television itself is unmodified."
+/>
+
+<figure>
+  <img src="/projects/retrotv/bentley-front.webp" width="1200" height="812" loading="lazy" alt="Front view of the Bentley TV. A channel window labeled VHF and UHF sits above four knobs labeled Bright, Volume, Contrast and Selector. The screen is off and reflects the room." />
+  <figcaption>The front panel. The Selector knob switches between VHF low (channels 2–6), VHF high (7–13) and UHF (14–83), and the Tuning knob on the side picks the channel within that band.</figcaption>
+</figure>
+
+## A channel that’s always on
+
+A Raspberry Pi 3 supplies the programming. There is no keyboard, remote or menu. When the Pi has power, the channel is on the air.
+
+<StepFlow
+  label="What RetroTV does from power-on to continuous playback"
+  steps={[
+    { title: 'Power on', detail: 'A systemd service starts the RetroTV player once the Pi’s desktop is up.' },
+    { title: 'Find the video library', detail: 'A mount script waits up to 60 seconds for a USB drive labeled “retroTV” and mounts it read-write.' },
+    { title: 'Pick up where it left off', detail: 'The player loads the saved shuffled playlist, or creates a new one if none exists.' },
+    { title: 'Broadcast', detail: 'VLC plays the current video full screen, starting from the last saved timestamp. Every 10 seconds the player writes the elapsed time back to the drive.' },
+    { title: 'Change the channel', detail: 'When a video ends, the player moves to the next playlist entry and pauses for a second before starting it.' },
+  ]}
+  loop="When every video in the playlist has played, the player shuffles the whole library into a new order and keeps going."
+/>
+
+A few small choices make it feel like television rather than a media player. VLC runs with the on-screen display and title overlays turned off, so no filenames or progress bars break the illusion. The shuffle means you never quite know what’s on next. Changing the lineup is just a matter of copying new videos onto the drive.
+
+Two Pi settings matter for the modulator. The Pi normally enables HDMI only when it detects a display, so the installer sets `hdmi_force_hotplug=1` to keep the picture going to the modulator. Sound goes out over HDMI too, and the player selects the HDMI audio device by name because sound card numbering can change between boots.
+
+## Built to be switched off
+
+An old TV gets turned off at the switch, not by shutting down an operating system. Cutting power to a Raspberry Pi while it is writing is a classic way to corrupt its SD card, so RetroTV is designed to be unplugged at any time.
+
+- **Read-only system.** Raspberry Pi OS’s overlay filesystem keeps the SD card read-only and holds any changes in memory, so a sudden power cut has nothing to corrupt.
+- **Memory on the drive.** The playlist, current position and last timestamp live in a hidden folder on the USB drive. Because the timestamp is saved every 10 seconds, the next session resumes within about 10 seconds of where the last one stopped.
+
+The two ideas conflicted at first. With the overlay enabled, the USB drive could end up mounted inside the read-only layer, where writes never reach the drive and the resume point is lost. The mount script now checks for the overlay, mounts the drive directly in read-write mode and confirms it can write a test file before playback starts.
+
+## Programming for a black-and-white screen
+
+The set shows only black and white on a small tube, so high-definition color video is wasted on it. A helper script uses ffmpeg to convert the library ahead of time. It scales anything taller than 480 lines down to 480p, strips the color and re-encodes the result as H.264 MP4. Smaller files leave more room on the drive and decode easily on a Pi 3.
+
+## Build list
+
+- Bentley portable TV from an estate sale for $5
+- Raspberry Pi 3 with a microSD card of 8 GB or more running Raspbian
+- USB flash drive labeled “retroTV” for videos and playback state
+- HDMI-to-RF modulator with HDMI and coaxial cables
+
+The installer, systemd service, mount and player scripts, video converter and troubleshooting notes are in the [RetroTV repository on GitHub](https://github.com/dshah003/RetroTV).

@@ -1,0 +1,60 @@
+---
+/**
+ * Block diagram of one or more signal paths, read left to right on wide
+ * screens and top to bottom on narrow ones. Each row is an ordered list, so
+ * screen readers get the same sequence as the drawing.
+ */
+interface Node { name: string; detail?: string; added?: boolean }
+interface Row { title: string; nodes: Node[]; links: string[] }
+interface Props { label: string; rows: Row[]; legend?: string }
+
+const { label, rows, legend } = Astro.props;
+---
+
+<figure class="chain" aria-label={label}>
+  {rows.map(row => (
+    <div class="row">
+      <p class="row-title">{row.title}</p>
+      <ol>
+        {row.nodes.map((node, i) => (
+          <li>
+            {i > 0 && row.links[i - 1] != null && <span class="link"><span class="sr-only">{row.links[i - 1] ? 'then via ' : 'then'}</span>{row.links[i - 1]}</span>}
+            <div class:list={['node', { added: node.added }]}>
+              <strong>{node.name}</strong>
+              {node.detail && <span>{node.detail}</span>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  ))}
+  {legend && <figcaption><i aria-hidden="true"></i>{legend}</figcaption>}
+</figure>
+
+<style>
+  .chain { display: grid; gap: 1.5rem; margin-block: 1.75rem; padding: 1.1rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  .row-title { margin: 0 0 .6rem; color: var(--muted); font: .68rem/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+  ol { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+  li { display: grid; }
+  .node { padding: .7rem .8rem; border: 1px solid var(--rule); border-radius: .35rem; background: var(--canvas); }
+  .node.added { border: 1px dashed var(--amber); }
+  strong, .node span { display: block; }
+  strong { color: var(--green); font-family: var(--display); font-size: 1rem; line-height: 1.25; }
+  .node span { margin-top: .25rem; font-size: .85rem; line-height: 1.45; }
+  .link { position: relative; padding: .55rem 0 .55rem 1.6rem; color: var(--amber); font: .7rem/1.4 var(--mono); }
+  .link::before { content: "↓" / ""; position: absolute; left: .55rem; top: 50%; translate: 0 -50%; font-size: .95rem; }
+  figcaption { display: flex; align-items: center; gap: .5rem; margin: 0; color: var(--muted); font-size: .85rem; }
+  figcaption i { flex: none; width: 1.4rem; height: .9rem; border: 1px dashed var(--amber); border-radius: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @media (min-width: 46rem) {
+    .chain { padding: 1.1rem .9rem; }
+    ol { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 3.1rem; }
+    li { position: relative; }
+    .node { height: 100%; padding: .65rem; }
+    strong { font-size: .95rem; }
+    .node span { font-size: .8rem; }
+    .link { position: absolute; right: 100%; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; align-items: center; width: 3.1rem; padding: 0; text-align: center; font-size: .6rem; }
+    .link::before { content: "→" / ""; position: static; translate: none; order: 2; font-size: 1.05rem; line-height: 1; }
+  }
+</style>

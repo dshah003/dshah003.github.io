@@ -1,11 +1,60 @@
 ---
-description: "A Raspberry Pi monitors the air temperature in a seed chamber and switches a heater to keep the growing space warm."
+description: "A Raspberry Pi keeps a seed-starting chamber between 25 and 27 °C. It reads a digital temperature probe every two seconds and switches a heater through a MOSFET, with a gap between the on and off points so the heater doesn’t chatter."
 ---
 
-## Keeping the chamber warm
+import SignalChain from '../../components/SignalChain.astro';
+import StepFlow from '../../components/StepFlow.astro';
 
-A digital temperature probe gives the Pi a reading every few seconds. The controller starts heating below 25 °C and stops above 27 °C. Between those two points it retains the heater’s current state.
+## Warm seeds on a budget
 
-That gap solves a practical control problem. A single cutoff would let small temperature fluctuations repeatedly switch the heater on and off. Two thresholds let the temperature move through a band between heating cycles. A rotating log records readings and heater changes for later review.
+Many seeds germinate faster and more evenly when the soil is warm. Commercial heat mats with thermostats exist, but a Raspberry Pi, a temperature probe and a MOSFET can do the same job and log every reading.
+
+<SignalChain
+  label="Diagram of the seed chamber control loop hardware"
+  rows={[
+    {
+      title: 'Sense, decide, heat',
+      nodes: [
+        { name: 'DS18B20 probe', detail: 'Digital temperature sensor' },
+        { name: 'Raspberry Pi', detail: 'Python controller and log' },
+        { name: 'MOSFET', detail: 'Switches the heater’s power' },
+        { name: 'Heater', detail: 'Warms the chamber' },
+      ],
+      links: ['1-Wire', 'GPIO 18, PWM', 'power'],
+    },
+  ]}
+/>
+
+The DS18B20 talks over the 1-Wire bus, so it needs only one data pin, and Linux exposes each reading as a small text file. The script checks the sensor’s own validity flag before trusting a reading, and waits and reads again if it isn’t set.
+
+## Two thresholds instead of one
+
+The obvious controller turns the heater on below a target and off above it. With a single cutoff, though, the temperature hovers right at that point, and every small fluctuation flips the heater on and off. That wears the hardware and floods the log.
+
+The fix is *hysteresis*: two thresholds with a gap between them.
+
+<StepFlow
+  label="The controller's decision on each reading"
+  steps={[
+    { title: 'Read', detail: 'Take a temperature reading every 2 seconds and log it.' },
+    { title: 'Below 25 °C', detail: 'If the heater is off, turn it on.' },
+    { title: 'Above 27 °C', detail: 'If the heater is on, turn it off.' },
+    { title: 'Between 25 and 27 °C', detail: 'Leave the heater as it is.' },
+  ]}
+  loop="Repeat"
+/>
+
+The temperature now drifts through a 2 °C band. It warms from 25 to 27 °C with the heater on, then cools back to 25 °C with it off, so the heater only switches at the edges of the band.
+
+The heater doesn’t get full power when it’s on. The MOSFET is driven with a 1 kHz PWM signal at 50% duty, which halves the heat output, so the chamber warms more gently.
+
+## Keeping a record
+
+Every reading and every heater change goes into a rotating log capped at eleven 10 MB files, so the Pi can run for a whole season without filling its card. When it’s stopped from the keyboard, it switches the heater off and releases the GPIO pin.
+
+## What’s next
+
+- **A plot of the log**, to show how long each heating cycle takes and how steady the chamber stays.
+- **Safe failure.** If the probe disconnects mid-run, the heater should switch off instead of staying in its last state.
 
 [Seed Chamber on GitHub](https://github.com/dshah003/seed_chamber)

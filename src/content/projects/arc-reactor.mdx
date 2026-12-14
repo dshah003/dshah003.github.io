@@ -1,11 +1,131 @@
 ---
-description: "Scrap fan motors and a 3D-printed stand form the housing for a desktop status display with a round screen and a ring of light."
+description: "A desk arc reactor made from a scrap fan motor and a 3D-printed stand, turned into a status light. An ESP32 drives a round screen and a ring of 16 LEDs, shows the time and lights up when something needs my attention."
 ---
 
-## A display you can read at a glance
+import SignalChain from '../../components/SignalChain.astro';
+import StepFlow from '../../components/StepFlow.astro';
 
-An ESP32 runs the reactor animation on a circular TFT screen. Sixteen individually addressable LEDs around the rim give an alert its own color and pattern. The metal motor housing doubles as a touch input.
+<figure class="portrait">
+  <img src="/projects/arc-reactor/reactor-clock.webp" width="900" height="901" alt="A round reactor-style display on a black stand. Copper motor windings surround a ring of glowing cyan LEDs, and a small round screen in the middle shows 11:44, Sat 24 Oct." />
+  <figcaption>The finished reactor showing the watch face, 24 October 2026. The copper coils and gray frame are the stator of an old fan motor.</figcaption>
+</figure>
 
-The firmware is designed in layers. Power alone gives the reactor its animation and touch controls. Wi-Fi adds a clock, and Home Assistant can send alerts to the display. Keeping the core animation on the ESP32 lets the object keep its character when the network drops.
+## From fan motor to status light
 
-The display state logic and ring patterns have passed desktop tests. The next step is to flash the ESP32 and check the behavior on the assembled hardware.
+The copper windings of a fan motor look a lot like a movie arc reactor, so I built one around them. Then I wanted it to do something useful. Now it sits on the desk as a clock that is meant to tell me, at a glance, when something needs me: a coding assistant waiting for input, a finished task or, later, someone at the door.
+
+<div class="pair">
+  <figure>
+    <img src="/projects/arc-reactor/build-stator.webp" width="700" height="700" loading="lazy" alt="The fan motor stator lying on a cutting mat, with a round display module set into its center." />
+    <figcaption>Test-fitting the 1.28-inch round display inside the stator.</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/arc-reactor/build-ring.webp" width="700" height="700" loading="lazy" alt="A ring of 16 small LEDs held over the stator and display on the cutting mat." />
+    <figcaption>The 16-LED ring sits between the screen and the windings.</figcaption>
+  </figure>
+</div>
+
+## The electronics
+
+An ESP32 development board drives the 240 × 240 round screen and the LED ring. The metal motor housing is wired to one of the ESP32’s touch pins, so the whole reactor works as a button.
+
+<figure>
+  <img src="/projects/arc-reactor/wiring.webp" width="1600" height="1300" loading="lazy" alt="Wiring schematic. The ESP32-DevKitC-32 connects to the round TFT on GPIO 18, 23, 21, 17 and 22, to the metal housing on GPIO 32, and through a 74AHCT125 level shifter and a 330 ohm resistor to the NeoPixel ring on GPIO 16. A capacitor sits across the ring's 5 V supply." />
+  <figcaption>The phase 1 wiring. Dashed pins are reserved for a motion sensor later. <a href="/projects/arc-reactor/wiring.webp">Open the full-size schematic</a>.</figcaption>
+</figure>
+
+A few details matter more than they look:
+
+- **Power.** Sixteen LEDs at full white draw about 1 A. The firmware caps every pixel at 30% so the whole build runs from one USB port.
+- **Signal levels.** The ESP32 talks in 3.3 V and the LED ring expects 5 V. The schematic includes a 74AHCT125 to translate. It isn’t fitted yet, because the ring has worked without it so far.
+- **Memory.** This ESP32 has no extra RAM, so the screen is drawn a quarter at a time, and large fonts or stored animation frames are out.
+
+## A display that doesn’t need the network
+
+It would be easy to make this a thin screen for Home Assistant, but then it would go dark every time the Wi-Fi dropped. So each connection level only adds features, and losing a level removes only what that level added.
+
+<SignalChain
+  label="What the reactor can do at each connection level"
+  rows={[
+    {
+      title: 'Each level adds features',
+      nodes: [
+        { name: 'Power only', detail: 'Animation, ring, touch, saved settings' },
+        { name: '+ Wi-Fi', detail: 'Clock from network time, updates, night sleep' },
+        { name: '+ Home Assistant', detail: 'Alerts on the screen and ring' },
+        { name: '+ PC on', detail: 'Coding-assistant alerts' },
+      ],
+      links: ['', '', ''],
+    },
+  ]}
+/>
+
+A few rules keep it working alone. Every alert has a timeout, and all alerts clear if Home Assistant has been gone for a minute. Settings are saved on the device. The board never reboots because it lost the network. And all the logic, such as priorities, timeouts and the night schedule, runs in the firmware. Home Assistant only sends events.
+
+## Eleven states, one winner
+
+The firmware is written in ESPHome, with LVGL drawing the screen. A state manager keeps a table of active states, each with a priority and an expiry time. Once a second, and whenever something happens, it picks the highest-priority state, and two renderers draw it: one page on the screen and one pattern on the ring.
+
+<div class="gallery">
+  <figure>
+    <img src="/projects/arc-reactor/state-idle-cyan.webp" width="480" height="480" loading="lazy" alt="The reactor glowing cyan with the time 11:39 on the screen." />
+    <figcaption>Idle, cyan skin</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/arc-reactor/state-idle-amber.webp" width="480" height="480" loading="lazy" alt="The reactor glowing warm white and amber with the time 11:58 on the screen." />
+    <figcaption>Idle, amber skin</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/arc-reactor/state-attention.webp" width="480" height="480" loading="lazy" alt="The reactor glowing amber with a bell icon and the words CLAUDE needs you on the screen." />
+    <figcaption>Attention: amber pulse</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/arc-reactor/state-done.webp" width="480" height="480" loading="lazy" alt="The reactor glowing green with a check mark and the word DONE on the screen." />
+    <figcaption>Task done: green flash</figcaption>
+  </figure>
+</div>
+
+<div class="table-scroll">
+  <table>
+    <caption>A selection of the states, highest priority first. Alerts outrank sleep, so an alert at night still lights the reactor unless it is muted.</caption>
+    <thead>
+      <tr><th scope="col">State</th><th scope="col">Screen</th><th scope="col">Ring</th><th scope="col">Ends when</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Attention</th><td>Bell, “CLAUDE”</td><td>Amber pulse</td><td>A tap, or the assistant finishes</td></tr>
+      <tr><th scope="row">Door</th><td>House, “DOOR”</td><td>White double blink</td><td>20 s, or a tap</td></tr>
+      <tr><th scope="row">Pipeline failed</th><td>Cross and a label</td><td>Red sweep, then one red pixel</td><td>A tap, a passing run, or 2 h</td></tr>
+      <tr><th scope="row">Task done</th><td>Check mark, “DONE”</td><td>Green flash</td><td>3 s</td></tr>
+      <tr><th scope="row">Idle</th><td>Animated core, then the watch</td><td>Dim glow in the skin color</td><td>23:00</td></tr>
+      <tr><th scope="row">Asleep</th><td>Black</td><td>Off</td><td>07:30, or a tap</td></tr>
+    </tbody>
+  </table>
+</div>
+
+A tap on the housing dismisses the top alert, or wakes the reactor for 10 minutes at night. Holding it for a second mutes alerts. Home Assistant gets controls for the ring, the color skin (cyan, ice white or amber), mute and sleep.
+
+## Wiring up the coding assistant
+
+The attention alert exists for one job. When Claude Code stops to ask me something, I often don’t notice for a while. Its hooks can run a command at moments like that, so three one-line web requests connect it to the reactor through Home Assistant.
+
+<StepFlow
+  label="How Claude Code events reach the reactor"
+  steps={[
+    { title: 'Claude Code needs input', detail: 'A notification hook posts to a Home Assistant webhook. The reactor pulses amber and shows “CLAUDE”.' },
+    { title: 'Claude Code finishes', detail: 'The stop hook posts to a second webhook. It clears the attention alert and flashes the ring green with “DONE”.' },
+    { title: 'I type a new prompt', detail: 'A third webhook clears anything still showing.' },
+  ]}
+/>
+
+Each hook is a plain web request with no software to install, so the same setup can also work from a locked-down work laptop where I can’t install anything.
+
+## The screen design
+
+The idle screen went through several designs. One version used thin rings and a wireframe sphere, and it was an improvement on the first attempt, but the sphere’s crossed circles looked like two bandages. The current core is a point-cloud sphere inside a dotted ring and a band of tick marks. Its rings draw in over a second and a half, move for about 20 seconds and then settle. After that the screen hands over to the watch: time and date inside the core’s rings, with a sweeping second hand.
+
+## What’s next
+
+- **Data pages:** weather, the next meeting, workstation load and home status between alerts.
+- **A doorbell snapshot** on the door alert. With no extra RAM, the image has to be small.
+- **A motion sensor**, so the reactor wakes when someone sits down and sleeps when the room is empty.
+- **Finishing touches:** fit the level shifter, and tune the touch threshold on the finished housing. It still uses a placeholder value.

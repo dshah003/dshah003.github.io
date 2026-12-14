@@ -1,11 +1,163 @@
 ---
-description: "ReConstructAnything turns ordinary photos or video into a 3D scene you can explore in a browser, or a mesh of one object you can export for printing."
+description: "Ordinary photos or a video go in, and a 3D model comes out: a room you can walk around in a browser, the objects in it found and labeled in 3D, or a watertight STL of one small object, ready to print."
 ---
 
-## From camera views to geometry
+import SignalChain from '../../components/SignalChain.astro';
+import StepFlow from '../../components/StepFlow.astro';
 
-Give the application several views of the same scene. COLMAP estimates where the camera was for each view, and Depth Anything 3 estimates the distance to the visible surfaces. The software combines those views into a 3D point cloud. The browser viewer lets you move around it and inspect objects labelled in the scene.
+<figure>
+  <img src="/projects/reconstruct-anything/room-cloud-hybrid.webp" width="600" height="430" alt="Top-down view of a colored 3D point cloud of a room and the hallway outside it, with the ceiling removed. Furniture lines the walls, and a trail of red squares loops across the floor." />
+  <figcaption>A room rebuilt from a 36-second walkthrough video, seen from above with the ceiling cut away. Each red square is a spot where the camera took one of the 72 frames.</figcaption>
+</figure>
 
-A separate object workflow isolates a subject, builds a mesh, and exports an STL at a chosen size. A known dimension, such as the length of a toy car, gives that digital model a physical scale.
+## One library, several outputs
 
-Plain surfaces can leave too few distinctive points to match across photographs. When too few views align, the pipeline falls back to the learned depth model. A run report makes it easier to judge the result and decide whether to capture more views.
+Every 3D feature I wanted starts the same way: work out where each photo was taken, estimate how far away everything in it is, then merge those estimates into one model. Only the two ends differ, meaning where the pictures come from and what gets built at the end. So ReConstructAnything is a single library with interchangeable stages rather than a handful of separate apps, and the same pieces are meant to run later on a mobile robot.
+
+<div class="table-scroll fit">
+  <table>
+    <caption>What each command produces. Every run also writes a report.</caption>
+    <thead>
+      <tr><th scope="col">Ask for</th><th scope="col">You get</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row"><code>ra scene</code></th><td>A colored point cloud and the position of every camera</td></tr>
+      <tr><th scope="row"><code>&#45;&#45;splat</code></th><td>A photorealistic model made of Gaussian splats</td></tr>
+      <tr><th scope="row"><code>&#45;&#45;understand</code></th><td>Objects found, labeled and placed in 3D</td></tr>
+      <tr><th scope="row"><code>ra object</code></th><td>A watertight STL of one object, scaled to a real size</td></tr>
+    </tbody>
+  </table>
+</div>
+
+It runs on my desktop’s 8 GB RTX 3070, from the command line or from a small browser interface that starts jobs and shows the results.
+
+## How a run works
+
+<StepFlow
+  label="Stages of one reconstruction run"
+  steps={[
+    { title: 'Load', detail: 'A folder of photos or a video. Video is sampled into frames, spread across the whole clip.' },
+    { title: 'Find the cameras', detail: 'COLMAP matches distinctive features between photos and solves for where each one was taken and for the lens’s focal length.' },
+    { title: 'Estimate depth', detail: 'Depth Anything 3, a learned model, predicts a depth map for every frame at once, using COLMAP’s cameras as its starting point.' },
+    { title: 'Fuse', detail: 'Every depth pixel is lifted into 3D and the views are merged into one cloud. The least confident fifth of pixels is dropped, which removes most of the stray points along object edges.' },
+    { title: 'Check', detail: 'Each frame’s depth is projected into the next frame and compared, which gives a quality score without needing a measured ground truth.' },
+    { title: 'Optional extras', detail: 'Train splats, find objects, or carve a mesh of one object.' },
+  ]}
+/>
+
+Every run writes its own folder with the frames, depth, cameras, results and a self-contained HTML report. The report gives each stage a pass, warn or fail verdict in plain words, so a bad run explains itself, for example “only 4 of 12 images registered: too little overlap or texture.”
+
+## Why two models instead of one
+
+Newer learned models can estimate camera positions and depth together in one pass, so my first plan was to use one of them on its own. Before writing the pipeline, I tested the candidates on the same room video.
+
+<div class="table-scroll">
+  <table>
+    <caption>Depth agreement is the share of pixels whose depth still agrees within 5% after being projected into the neighboring frame. More frames help, so only rows with the same frame count compare directly.</caption>
+    <thead>
+      <tr><th scope="col">Method</th><th scope="col">Frames</th><th scope="col">Peak GPU memory</th><th scope="col">Depth agreement</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">VGGT</th><td>16</td><td>6.5 GB</td><td>53%</td></tr>
+      <tr><th scope="row">Depth Anything 3 large, on its own</th><td>48</td><td>5.8 GB</td><td>74%</td></tr>
+      <tr><th scope="row">Depth Anything 3 base, on its own</th><td>72</td><td>4.2 GB</td><td>78%</td></tr>
+      <tr><th scope="row"><strong>COLMAP cameras, then Depth Anything 3 base</strong></th><td>72</td><td>4.2 GB</td><td><strong>89%</strong></td></tr>
+    </tbody>
+  </table>
+</div>
+
+VGGT only fit 16 frames into 8 GB, and only after a half-precision workaround. The largest Depth Anything 3 model didn’t fit at all.
+
+The learned models’ main error turned out to be the lens. Depth Anything 3 base guessed a focal length about 15% too long, which threw its camera rotations off by several degrees. COLMAP, a classical structure-from-motion tool, calibrates the lens precisely when photos have texture and overlap. Given COLMAP’s cameras, the same depth model was far more consistent. The larger model was no better and carries a non-commercial license, so the base model stayed.
+
+<div class="pair">
+  <figure>
+    <img src="/projects/reconstruct-anything/room-cloud-da3.webp" width="600" height="430" loading="lazy" alt="Top-down point cloud of the same room in which the walls are smeared and the hallway has drifted away from the room." />
+    <figcaption>Depth Anything 3 on its own. The walls smear and the hallway drifts away from the room.</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/reconstruct-anything/room-cloud-hybrid.webp" width="600" height="430" loading="lazy" alt="Top-down point cloud of the same room with straight walls and the hallway attached at the correct corner." />
+    <figcaption>The same frames with COLMAP’s cameras. Walls are straight and the hallway lines up.</figcaption>
+  </figure>
+</div>
+
+<SignalChain
+  label="Diagram of the default reconstruction backend and its fallback"
+  rows={[
+    {
+      title: 'Default',
+      nodes: [
+        { name: 'Frames' },
+        { name: 'COLMAP', detail: 'Camera positions and focal length, on the CPU' },
+        { name: 'Depth Anything 3', detail: 'Dense depth from those cameras, on the GPU' },
+      ],
+      links: ['features', 'cameras'],
+    },
+    {
+      title: 'Fallback',
+      nodes: [
+        { name: 'Frames' },
+        { name: 'Depth Anything 3', detail: 'Estimates its own cameras', added: true },
+      ],
+      links: ['too few'],
+    },
+  ]}
+  legend="Dashed: used when COLMAP places fewer than 60% of the images, for example on blank walls. The report flags it."
+/>
+
+On the room video the default took 34 seconds and placed all 72 frames.
+
+## A model that looks like the photos
+
+A point cloud shows the shape of a room, but it doesn’t look like the room. Gaussian splats do. The scene becomes about half a million soft, colored blobs, adjusted until rendering them reproduces the photos. Training starts from the fused point cloud and took 33 seconds on the room.
+
+<figure>
+  <img src="/projects/reconstruct-anything/splat-desk.webp" width="560" height="504" loading="lazy" alt="Two views of a home office desk with three monitors, side by side. The left is a sharp photo and the right is a softer rendering of the same view." />
+  <figcaption>Left: a frame held back from training. Right: the splats rendered from the same position. The score on held-out frames is 21.9 dB PSNR.</figcaption>
+</figure>
+
+The result is recognizable but soft, and the reason is known. Depth Anything 3 works on 280 × 504 pixel frames, and everything downstream currently inherits that resolution. Training on the full-resolution frames is the biggest improvement left to make.
+
+## Finding the objects
+
+With `--understand`, Grounding DINO proposes labeled boxes from a list of names, 63 everyday indoor objects by default, and SAM 2 turns each box into a precise outline. Each outline is pushed through that frame’s depth map into 3D. Detections with the same label whose 3D points overlap are merged into one object, and anything seen in only one image is dropped as likely noise.
+
+<figure>
+  <img src="/projects/reconstruct-anything/objects.webp" width="810" height="480" loading="lazy" alt="Three frames from the room with colored outlines and labels over a door, picture frames, a shelf, a potted plant, a printer and other objects." />
+  <figcaption>Object outlines in three of the 24 frames the detector looked at.</figcaption>
+</figure>
+
+The room came out with 62 objects in 25 seconds, and a simple rule guessed it was an office or workshop. The list isn’t clean. Five real monitors became six, and a desk seen in parts became several desks, because each partial view overlaps the others too little to merge.
+
+## Scanning a toy car for printing
+
+`ra object` builds a printable mesh by space carving. It starts with a solid block of tiny cubes around the object and removes every cube that some photo contradicts. A cube survives only if it falls inside the object’s outline, isn’t in front of the surface the depth map measured, and sits above the table. What’s left is solid, so the mesh is closed by construction, including the flat underside that no photo saw. One known length, such as the car’s length read off a ruler, scales the STL to millimeters.
+
+<figure>
+  <img src="/projects/reconstruct-anything/car-outlines.webp" width="810" height="480" loading="lazy" alt="Three video frames of a red toy car on a wooden desk beside a ruler and a coin, each with the car outlined and labeled toy car." />
+  <figcaption>The car outlined in three frames of the clip. I turned the car by hand while filming.</figcaption>
+</figure>
+
+The first scan came out as a blob, and every verdict in its report still said OK. Depth agreement was 98%. The problem was that I had turned the car while filming. COLMAP tracked the desk, which has far more texture than a small car, so the camera positions were right for the desk and wrong for the car.
+
+The fix was a `--moved` mode. It outlines the car in every frame first and tells COLMAP to use only features inside the outline, so the cameras are solved relative to the car. The table plane still works, because sliding an object across a table doesn’t change the table’s position relative to the object.
+
+<div class="pair">
+  <figure>
+    <img src="/projects/reconstruct-anything/car-mesh-before.webp" width="500" height="312" loading="lazy" alt="A lumpy, rounded green mesh with no recognizable shape." />
+    <figcaption>Without <code>&#45;&#45;moved</code>: 77 × 69 × 38 mm.</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/reconstruct-anything/car-mesh-after.webp" width="500" height="312" loading="lazy" alt="A green mesh shaped like a low sports car with a rear spoiler." />
+    <figcaption>With <code>&#45;&#45;moved</code>: 77 × 36.6 × 24.5 mm, from 37 of 48 frames.</figcaption>
+  </figure>
+</div>
+
+Both meshes are scaled so the longest side is 77 mm, an estimate read off the ruler in the video. The car shape and the spoiler come through, but thin parts like the wheels are blunted. Detail is limited by the same 280 × 504 pixel depth and by the size of the carving grid.
+
+## What’s left
+
+- **Full-resolution frames** for splats, object detection and carving. This is the largest quality gain available.
+- **Real-world scale for whole scenes**, from a printed marker or two points picked in the viewer. Today only the STL can be scaled.
+- **A Google Maps mode**, which rebuilds a place from Google’s photos of it. It is written and tested against a simulated API, but hasn’t been run against the real one yet.
+- **The robot version.** A camera on a robot already knows its lens and roughly where it is, which is exactly what the depth model accepts as a starting point. The next step there is a map that grows frame by frame instead of being rebuilt from scratch, wrapped in a ROS 2 node.

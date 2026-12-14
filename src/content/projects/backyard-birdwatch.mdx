@@ -1,11 +1,171 @@
 ---
-description: "A feeder camera and a laptop turn backyard visits into a searchable record of birds, with a species estimate for each sighting."
+description: "A $30 camera at the feeder and a laptop indoors identify each visiting bird by species and keep a local log. The species model was trained on the feeder’s own birds after three off-the-shelf models failed."
 ---
 
-## From a feeder visit to a sighting
+import SignalChain from '../../components/SignalChain.astro';
+import StepFlow from '../../components/StepFlow.astro';
+import BarList from '../../components/BarList.astro';
 
-A Tapo camera streams video to an Ubuntu laptop. OpenCV watches for movement at the feeder. When something moves, YOLOv8 finds the bird in the frame and a separate classifier examines that crop to estimate the species. An uncertain identification goes into a review folder.
+<div class="gallery">
+  <figure>
+    <img src="/projects/backyard-birdwatch/cardinal.webp" width="380" height="360" alt="A male Northern Cardinal, bright red with a black face, perched on the rim of a wire feeder tray." />
+    <figcaption>Northern Cardinal · 99.7%</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/backyard-birdwatch/titmouse.webp" width="409" height="360" alt="A gray Tufted Titmouse with a pale belly and crest, sitting in a feeder tray full of seed." />
+    <figcaption>Tufted Titmouse · 99.9%</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/backyard-birdwatch/house-finch.webp" width="642" height="360" alt="A House Finch with a reddish head and streaked brown wings, leaning over the feeder rim." />
+    <figcaption>House Finch · 99.8%</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/backyard-birdwatch/chickadee.webp" width="496" height="360" alt="A small Black-capped Chickadee with a black cap and bib and white cheeks, perched at the feeder." />
+    <figcaption>Black-capped Chickadee · 99.6%</figcaption>
+  </figure>
+</div>
 
-Most frames show an empty feeder. Checking for motion first lets the laptop spend its time identifying visitors when there’s something to see. Sightings stay local in CSV and SQLite, and MQTT events make them available to home automations.
+Crops the system cut from the live feed, labeled with its species prediction and confidence. The images are small and soft because the birds are a few hundred pixels across in a 1080p frame.
 
-Darshan wrote about [building the detector](https://medium.com/@darshan.rajvi.shah/building-a-backyard-bird-watcher-with-ai-part-1-the-journey-so-far-6e875d9aacfc) and [training the species classifier](https://medium.com/@darshan.rajvi.shah/building-a-backyard-bird-watcher-with-ai-part-2-training-your-own-model-a8afde4a0f0d).
+## A year-long bird journal, kept by software
+
+There’s a feeder outside my window, and I wanted to know who visits it, how often and when. The long-term idea is a year of records that shows which species turn up in which season, what time of day each is most active and which foods bring in which birds. Doing that with a notebook would mean sitting by the window every day for a year, so the camera does it instead.
+
+The constraints were simple. Everything runs locally with no cloud service and no subscription, and no video leaves the house.
+
+## The setup
+
+<SignalChain
+  label="Diagram of the hardware and data path from the feeder camera to the logs and home automations"
+  rows={[
+    {
+      title: 'From the feeder to the log',
+      nodes: [
+        { name: 'Tapo C200', detail: '$30 1080p camera aimed at the feeder' },
+        { name: 'Ubuntu laptop', detail: 'Detection pipeline in Docker' },
+        { name: 'CSV and SQLite', detail: 'Every sighting, with a snapshot' },
+        { name: 'MQTT', detail: 'Events for home automations' },
+      ],
+      links: ['RTSP', 'log', 'publish'],
+    },
+  ]}
+/>
+
+The camera streams video over the home Wi-Fi. Anything that can read an RTSP stream can process it in real time, so the only other hardware is a laptop.
+
+## What happens to each frame
+
+Most of the time the feeder is empty, so the pipeline is built to do as little work as possible until something shows up.
+
+<StepFlow
+  label="Steps the pipeline applies to each sampled video frame"
+  steps={[
+    { title: 'Sample', detail: 'The pipeline takes five frames a second from the camera stream.' },
+    { title: 'Look for motion', detail: 'An OpenCV background subtractor learns what the empty feeder looks like and flags changes. Frames with no motion of a plausible size are skipped, which removes over 90% of frames before any neural network runs.' },
+    { title: 'Find the animal', detail: 'YOLOv8 nano, a 6 MB object detector, looks for a bird, cat, dog or bear and draws a box around it.' },
+    { title: 'Name the species', detail: 'A bird crop goes to an EfficientNet-B0 classifier trained on photos from this feeder.' },
+    { title: 'Log, alert or ask for review', detail: 'A confident identification is logged with a snapshot and published over MQTT. A low-confidence crop is saved to a review folder for relabeling and retraining. A large cat, dog or bear detection above 70% confidence raises a predator alert.' },
+  ]}
+/>
+
+The detector’s labels are general-purpose, and it shows. YOLOv8 nano often labeled small songbirds, especially Tufted Titmice, as cats. A real cat fills a large part of the frame and a titmouse doesn’t, so any “cat” smaller than 15,000 square pixels is treated as a bird. It isn’t perfect. On the afternoon logged below, the one “cat” alert was a streaky brown bird sitting close to the lens, large enough to pass the size check.
+
+<figure class="narrow-figure">
+  <img src="/projects/backyard-birdwatch/false-cat.webp" width="200" height="360" loading="lazy" alt="Close crop of a small brown bird with streaked feathers, seen from behind." />
+  <figcaption>The bird logged as a cat at 73% confidence.</figcaption>
+</figure>
+
+Predators are harder still, because the detector only knows a handful of animals.
+
+<figure>
+  <img src="/projects/backyard-birdwatch/raccoon-yolo.webp" width="1280" height="720" loading="lazy" alt="Night camera frame of a raccoon standing on a deck railing beside a feeder tray of seed. A blue detection box around it is labeled cat 0.73." />
+  <figcaption>A raccoon raiding the feeder at night. The detector has no raccoon class, so across consecutive frames it called this one a dog and then a cat.</figcaption>
+</figure>
+
+## Three off-the-shelf classifiers, three different failures
+
+The obvious plan was to use an existing bird classifier. iNaturalist’s model would have been ideal, but its API isn’t open to independent developers. Each of the models I could run locally failed in its own way:
+
+- **Google AIY Birds V1** covers about 965 species. Its confidence was always below 1%, because the probability was spread across all 965 classes and a soft feeder crop never stood out.
+- **BioCLIP** matches images to text descriptions of each species. It scored every species at almost exactly 5.26%, which is 1 in 19, the number of species on my list. It couldn’t tell similar small birds apart at all.
+- **A Hugging Face bird classifier** gave confident answers that were often wrong. Its training set leaned toward exotic species and didn’t include Blue Jays or Tufted Titmice, so it picked the nearest thing it knew. It returned “Mourning Dove” for most small gray-brown birds.
+
+The lesson was that accuracy on clean, well-framed photos didn’t carry over to soft crops shot through glass at a fixed angle. The useful thing I had was my own footage.
+
+## Training on the feeder’s own birds
+
+A script runs the detector over recorded video and saves a crop of every bird it finds. Sorting those crops into a folder per species produces a training set, with the folder names as the labels. The first model used 982 images across 14 classes, split 80/20 into 786 training and 196 validation images.
+
+EfficientNet-B0 is a small network, about 5.3 million parameters, that already knows general shapes and textures from ImageNet. Training happened in two phases. First, five epochs trained only a new final layer while the rest of the network stayed frozen; validation accuracy reached 68.9%. Then the whole network was fine-tuned at a lower learning rate for fifteen epochs. Validation accuracy peaked at 95.4% in the eighth fine-tuning epoch, against 97.1% on the training set.
+
+<BarList
+  title="Validation accuracy by class, first custom model"
+  columns={['Class', 'Accuracy']}
+  max={100}
+  unit="%"
+  items={[
+    { label: 'American Goldfinch', value: 100 },
+    { label: 'Blue Jay', value: 100 },
+    { label: 'Brown-headed Cowbird', value: 100 },
+    { label: 'Northern Cardinal', value: 100 },
+    { label: 'Song Sparrow', value: 100 },
+    { label: 'Tufted Titmouse', value: 100 },
+    { label: 'Black-capped Chickadee', value: 89.5 },
+    { label: 'House Finch', value: 89.5 },
+    { label: 'Red-bellied Woodpecker', value: 86.7 },
+    { label: 'Carolina Wren', value: 80 },
+    { label: 'Dark-eyed Junco', value: 0, note: 'Too few training images' },
+    { label: 'Dove', value: 0, note: 'Too few training images' },
+    { label: 'Squirrel', value: 0, note: 'Too few training images' },
+    { label: 'White-breasted Nuthatch', value: 0, note: 'Too few training images' },
+  ]}
+  caption="Measured on the 196-image validation set. Classes with only a handful of validation images can swing between 0% and 100% on a few crops."
+/>
+
+The four classes at 0% didn’t visit often during the collection window, so the model never learned them. That’s a data problem rather than a model problem, and the fix is more photos of those visitors.
+
+Run side by side on the same set of 4,254 test crops, the difference is easy to see:
+
+<div class="table-scroll">
+  <table>
+    <caption>Top prediction and confidence from each model on representative crops.</caption>
+    <thead>
+      <tr><th scope="col">Bird in crop</th><th scope="col">AIY Birds</th><th scope="col">BioCLIP</th><th scope="col">Hugging Face</th><th scope="col">Custom EfficientNet</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Chickadee</th><td>Black-capped Chickadee 1%</td><td>Blue Jay 5%</td><td>Downy Woodpecker 73%</td><td><strong>Black-capped Chickadee 97%</strong></td></tr>
+      <tr><th scope="row">Titmouse</th><td>Black-capped Chickadee 0%</td><td>Blue Jay 5%</td><td>Mourning Dove 96%</td><td><strong>Tufted Titmouse 98%</strong></td></tr>
+      <tr><th scope="row">Cardinal</th><td>Blue Jay 0%</td><td>Northern Cardinal 5%</td><td>Northern Cardinal 100%</td><td><strong>Northern Cardinal 99%</strong></td></tr>
+      <tr><th scope="row">House Finch</th><td>House Finch 0%</td><td>Mourning Dove 5%</td><td>Northern Cardinal 53%</td><td><strong>House Finch 99%</strong></td></tr>
+    </tbody>
+  </table>
+</div>
+
+The custom model isn’t a fundamentally different architecture. The difference is the training data. It also gives the same answer across a whole burst of frames of the same bird, which is what makes it usable in a live pipeline. Swapping it in is a single setting, because the saved model file carries its own list of class names.
+
+## One afternoon at the feeder
+
+<BarList
+  title="Species detections on 25 March 2026"
+  columns={['Species', 'Detections']}
+  items={[
+    { label: 'House Finch', value: 253 },
+    { label: 'Tufted Titmouse', value: 209 },
+    { label: 'Black-capped Chickadee', value: 142 },
+    { label: 'Northern Cardinal', value: 73 },
+    { label: 'Song Sparrow', value: 32 },
+    { label: 'American Goldfinch', value: 12 },
+    { label: 'Carolina Wren', value: 2 },
+  ]}
+  caption="723 bird detections from about seven hours of live running. These count frames, not visits: a bird that stays at the feeder for half a minute is logged many times."
+/>
+
+That overcounting is the next problem to solve. The pipeline needs to follow each bird from frame to frame and write one entry per visit. That means telling “the same bird, moved slightly” apart from “one bird left and another arrived”.
+
+## What’s next
+
+- **More photos** of juncos, doves, nuthatches and other rarer visitors, then a retrain.
+- **Visit tracking**, so each visit becomes one record.
+- **Seasonal patterns.** Once months of data have built up, the logs can finally answer the original questions about who comes when.
+
+I wrote about the project in more detail in [Part 1: The Journey So Far](https://medium.com/@darshan.rajvi.shah/building-a-backyard-bird-watcher-with-ai-part-1-the-journey-so-far-6e875d9aacfc) and [Part 2: Training Your Own Model](https://medium.com/@darshan.rajvi.shah/building-a-backyard-bird-watcher-with-ai-part-2-training-your-own-model-a8afde4a0f0d). The pipeline, training script and test tools are in the [Backyard Birdwatch repository on GitHub](https://github.com/dshah003/backyardBirdwatch).

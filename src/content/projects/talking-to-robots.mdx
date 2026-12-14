@@ -1,11 +1,134 @@
 ---
-description: "An experiment in giving an SO-101 desktop robot arm a task in everyday language and connecting that request to what its camera can see."
+description: "Type “pick up the pen” and a language model writes the Python that drives an SO-101 desktop arm, using what a depth camera sees. The software runs end to end against a simulated arm. The real arm is still being tuned to the accuracy a pick needs."
 ---
+
+import SignalChain from '../../components/SignalChain.astro';
+import StepFlow from '../../components/StepFlow.astro';
+import BarList from '../../components/BarList.astro';
+
+<figure>
+  <img src="/projects/talking-to-robots/so101-arm.webp" width="1100" height="630" alt="A black 3D-printed SO-101 robot arm with its upper arm raised and the forearm and gripper reaching forward and down." />
+  <figcaption>The SO-101 follower arm on the first hardware day, 8 July 2026. Six serial-bus servos and 3D-printed links.</figcaption>
+</figure>
 
 ## What “pick up the pen” takes
 
-A typed request gives the system a goal. A language model proposes actions using a small robot API, and the operator can inspect the proposed code before it runs. The same interface can use mock hardware to exercise the sequence at a desk.
+The SO-101 is an open-source arm that people usually train by demonstration: you move a second arm by hand, and it learns to copy you. I wanted to skip the demonstrations and just tell it what to do. A sentence like “pick up the pen” hides a lot of work. Something has to find the pen, work out where it is in 3D, turn that into a position the gripper can reach, and plan a path that doesn’t hit the table.
 
-On the physical arm, a RealSense D435 supplies depth. Calibration relates a point in the camera’s view to a position the gripper can reach. LeRobot and its kinematics library translate a target position into joint movements.
+Large language models are good at breaking a request into steps, but they shouldn’t be steering servos directly. So the model does what it is good at, which is writing a short program, and well-tested code does the rest.
 
-Early pick attempts exposed a mismatch between the arm model and where the gripper actually landed. The revised system uses the LeRobot model and checks the gripper position against physical measurements. Repeatable picking remains a hardware milestone.
+<SignalChain
+  label="Diagram of how a typed request becomes arm motion, and how the camera feeds object positions into it"
+  rows={[
+    {
+      title: 'Planning',
+      nodes: [
+        { name: 'Request', detail: '“Put the pen in the cup”' },
+        { name: 'Language model', detail: 'Writes Python that calls a small robot API' },
+        { name: 'Checks', detail: 'Code screened, shown to me and run with a time limit' },
+        { name: 'Robot API', detail: 'find, pick up, place, go home' },
+      ],
+      links: ['text', 'code', 'approved'],
+    },
+    {
+      title: 'Seeing',
+      nodes: [
+        { name: 'RealSense D435', detail: 'Color and depth' },
+        { name: 'Grounding DINO + SAM 2', detail: 'Finds the named object and outlines it' },
+        { name: 'Calibration', detail: 'Camera point becomes an arm position' },
+      ],
+      links: ['frames', '3D point'],
+    },
+    {
+      title: 'Moving',
+      nodes: [
+        { name: 'Kinematics', detail: 'Arm position becomes joint angles' },
+        { name: 'Safety limits', detail: 'Joint ranges, workspace box, small steps' },
+        { name: 'SO-101', detail: 'Six Feetech servos' },
+      ],
+      links: ['angles', 'commands'],
+    },
+  ]}
+/>
+
+The model can call about a dozen functions, including `find_object`, `pick_up`, `place_at`, `move_to`, `open_gripper` and `go_home`, and nothing else. The language model is swappable between Claude, OpenAI models and local models through Ollama. A mock arm and mock camera stand in for the hardware, so the whole loop runs on a desk with nothing plugged in.
+
+An illustrative example of the kind of program the model writes for “put the pen in the cup”:
+
+```python
+pen = robot.find_object("pen")
+cup = robot.find_object("cup")
+if pen and cup:
+    robot.pick_up(pen)
+    robot.place_at(cup.position)
+    robot.go_home()
+else:
+    robot.say("I can't see both the pen and the cup.")
+```
+
+## Letting a model write code that moves a motor
+
+Running generated code on real hardware needs guardrails, and there are several layers:
+
+- **What the code may contain.** Imports, file access, `eval` and similar escape routes are rejected before anything runs, and only a short list of basic Python built-ins is available.
+- **How long it may run.** Generated code is stopped after 30 seconds.
+- **Where the arm may go.** Every target is checked against the joint limits and a box-shaped workspace, and moves are broken into steps of at most 10° per joint.
+- **A person in the loop.** The code is printed and waits for my approval before it runs.
+
+If a step fails, for example the object isn’t found, the result goes back to the model so it can try a different plan. That pattern is called an *inner monologue*.
+
+## Version 1: why the picks never worked
+
+The first version, from March to April 2026, never picked anything up reliably. A code review afterwards found four root causes, and they stacked on top of each other.
+
+1. **The kinematics library was the wrong shape.** It modeled the arm as a four-joint chain with the base rotation and the gripper tip commented out, and rounded its trigonometry to three decimals. It then asked that chain to hit full six-axis targets, so it often failed on positions the real arm could reach.
+2. **Hand-tuned constants glued it together.** Sign flips and offsets tuned by eye bridged three coordinate frames that didn’t agree. An error in any of them corrupted everything downstream, and no stage could be checked on its own.
+3. **Camera calibration blew the error budget.** OpenCV’s standard method fails on this arm, because a five-axis wrist can’t rotate the camera target through enough angles. The fallback I used was off by several centimeters.
+4. **Nothing was checked against a ruler.** The arm’s computed positions were used as ground truth for calibration without ever being measured.
+
+<BarList
+  title="Camera-to-arm calibration error in version 1"
+  columns={['Measure', 'Error']}
+  unit=" cm"
+  items={[
+    { label: 'Mean residual', value: 6.7 },
+    { label: 'Worst residual', value: 12.9 },
+    { label: 'Whole pick tolerance', value: 2, note: 'Roughly what a grasp on a 25 cm-reach arm can absorb' },
+  ]}
+  caption="With calibration alone using up more than three times the tolerance, picks were geometrically impossible before the gripper even moved."
+/>
+
+## Version 2: one frame and a test at every step
+
+The rebuild has one rule: every component works in the same coordinate frame, the base of the arm as described by its official model file, and uses officially maintained code. LeRobot’s own driver handles the servos, and LeRobot’s kinematics, built on the placo solver, converts between joint angles and gripper positions. No hand-tuned constants are left.
+
+Each stage now has a physical test that must pass before the next one starts.
+
+<StepFlow
+  label="Bring-up gates for version 2 and where each stands"
+  steps={[
+    { title: 'Connectivity · passed', detail: 'All six servos answer and the camera streams color and depth. Nothing moves.' },
+    { title: 'Ruler test · passed', detail: 'With the motors limp, I hold the arm in several poses and measure the point between the jaws with a tape measure. The computed position has to agree within about 1 cm.' },
+    { title: 'First commanded moves · failing', detail: 'The arm has to reach each commanded position within 10 mm. It misses by 12 to 47 mm.' },
+    { title: 'Camera calibration · waiting', detail: 'Touch the gripper tip to 8 to 12 points the camera can see, then solve for the camera’s position. It has to agree within 1 cm.' },
+    { title: 'First real pick · waiting', detail: 'Connect live vision and the language model, and pick up a real object.' },
+  ]}
+/>
+
+The new calibration method needs no hand-measured offsets. It can also work out where the gripper tip is from the data, and it refuses to do that when the wrist angles in the captures vary by less than 25°. In simulation, it recovers the camera position to within 10 mm from 12 poses with 3 mm of added noise.
+
+The solver needed two fixes of its own. Each call takes only one optimization step, so a single call toward a far target lands about 10 cm off, and it has to be repeated until it converges. And because it weighs meters and radians in the same sum, asking for a vertical gripper let it trade centimeters of position for wrist angle. A two-phase solve, first shaping the wrist and then refining position only, gets within 2 mm everywhere.
+
+## Chasing the sag
+
+The first commanded moves showed the arm drooping. At its home pose the gripper sat 12.7 cm lower than the model said. The ruler test had passed, so the joint readings and the model were right; the servos simply weren’t holding position against gravity.
+
+Two easy mistakes came first. The arm’s zero pose turned out to be an L shape, upper arm up and forearm forward, not the straight reach the notes described. And measuring to the servo body instead of the middle of the jaws had added an apparent 10 cm error that was never real.
+
+The real suspect was servo stiffness. LeRobot deliberately sets the servos’ position gain to 16, half the manufacturer’s default of 32, to stop jitter. I raised it in the source, but the results didn’t change. A diagnostic script showed why: the servos were still running at 16. Every time the driver connects, it writes the gains from the copy of LeRobot that is actually installed, and my edit was in a different copy. The same script narrowed the droop to one joint, the shoulder lift, sagging 2.8° at home.
+
+Next on the list: write the higher gain to the servos directly and re-run the moves. If that isn’t enough, try a power supply with more current than the current 12 V, 2 A one, which may be browning out under load.
+
+## Giving it a voice
+
+The original idea was spoken commands. A separate voice toolkit, using Whisper to transcribe and Kokoro or Piper to speak, already gives my workstation a voice that runs entirely locally, with no audio leaving the machine. It is meant for the Mark Five robot and this arm once the arm can pick reliably.
