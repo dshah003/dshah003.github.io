@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Workshop.astro';
-import RobotArm from '../components/RobotArm';
+import Dash from '../components/Dash.astro';
 import ProjectGrid from '../components/ProjectGrid.astro';
 import Terminal from '../components/Terminal.astro';
 import { maker, sections } from '../data/workshop';
@@ -11,8 +11,45 @@ import { maker, sections } from '../data/workshop';
 <h1>Always building<br/><em>something.</em></h1>
 <p class="lead">Hi, I’m {maker.name}. Welcome to my workbench — a home for robotics, side projects, and explorations beyond the bench.</p>
 <div class="actions"><a class="primary" href="/workshop/">Explore the workshop <span>→</span></a><a class="secondary" href="/about/">About me ↗</a></div>
-</section><RobotArm client:load/></div>
+</section>
+<figure class="mascot">
+  <Dash id="hero-dash" mode="idle" />
+  <div id="dash-load" aria-hidden="true">WORKSHOP TERMINAL</div>
+  <figcaption>Meet DASH<span hidden> · Tap or Enter to wave</span></figcaption>
+</figure>
+</div>
 <section class="showcase"><div class="section-head"><div><p class="eyebrow"><i></i> THE WORKSHOP</p><h2>On the workbench<span>.</span></h2></div><a class="secondary" href="/workshop/">All projects →</a></div>
 <ProjectGrid/></section>
 <section class="directory"><h2>Around the workshop<span>.</span></h2><div class="directory-grid">{sections.slice(1).map(s=><a class="panel directory-link" href={'/'+s.slug+'/'}><h3>{s.title} ↗</h3><p>{s.intro}</p></a>)}<Terminal/></div></section>
 </Layout>
+
+<style>
+  .mascot { position:relative; min-width:0; }
+  figcaption { text-align:center; font:.78rem/1.6 var(--mono); color:var(--amber); }
+  figcaption span { color:var(--muted); }
+  #dash-load {
+    display:none; position:absolute; bottom:12%; left:16%; width:68%; pointer-events:none;
+    text-align:center; padding:.75rem 0; border:1px solid var(--amber); border-radius:5px;
+    background:var(--ink); color:var(--canvas); font:.8rem var(--mono);
+  }
+  :global(#hero-dash[ready][data-state="lift"]) ~ #dash-load { display:block; }
+</style>
+<script>
+  const robot = document.getElementById('hero-dash')!;
+  const hint = document.querySelector<HTMLElement>('.mascot figcaption span')!;
+  const observer = new MutationObserver(() => {
+    if (!robot.hasAttribute('ready')) {
+      hint.hidden = true;
+      return;
+    }
+    try {
+      if (localStorage.getItem('workshop-dash-hint')) return;
+      localStorage.setItem('workshop-dash-hint', 'seen');
+    } catch {}
+    hint.hidden = false;
+    robot.addEventListener('dash:state', event => {
+      if ((event as CustomEvent).detail.name === 'wave') hint.hidden = true;
+    });
+  });
+  observer.observe(robot, { attributes:true, attributeFilter:['ready'] });
+</script>

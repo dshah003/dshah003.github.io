@@ -1,21 +1,46 @@
 <section class="terminal panel"><small>visitor@workshop ~</small><h2>Workshop terminal</h2>
-<p>Type <code>help</code> for commands or <code>workshop</code> to browse projects.</p>
-<form hidden><label for="command"><span aria-hidden="true">❯</span><span class="sr-only">Navigation command</span></label><input id="command" autocomplete="off" spellcheck="false" maxlength="80" placeholder="help"/><button>Run ↵</button></form>
-<output aria-live="polite"></output><noscript>Use the main navigation to explore the workshop.</noscript></section>
+<p>Type <code>help</code> for commands or <code>dash help</code> to meet DASH.</p>
+<form hidden><label for="command"><span aria-hidden="true">❯</span><span class="sr-only">Workshop command</span></label><input id="command" autocomplete="off" spellcheck="false" maxlength="80" placeholder="help"/><button>Run ↵</button></form>
+<output aria-live="polite"></output><a hidden class="secondary" href="#hero-dash">View DASH ↑</a><noscript>Use the main navigation to explore the workshop.</noscript></section>
 <script>
 import { sections, maker } from '../data/workshop';
 const form = document.querySelector<HTMLFormElement>('.terminal form')!;
 const input = form.querySelector('input')!;
 const output = document.querySelector<HTMLOutputElement>('.terminal output')!;
 const routes = new Map<string,string>([['home','/'], ...sections.map(s => [s.slug, '/'+s.slug+'/'] as [string,string])]);
+const robot = document.getElementById('hero-dash') as HTMLElement & { paused?: boolean; still?: boolean };
+const view = document.querySelector<HTMLAnchorElement>('.terminal a')!;
+const actions = ['wave', 'inspect', 'scan', 'sleep', 'drive', 'lift', 'butterfly', 'drone', 'tools', 'tinker', 'rear', 'charge', 'reset', 'pause', 'resume'];
+const help = 'Type dash followed by ' + ['help', 'status', ...actions].join(' · ');
+let feedback = '';
+robot.addEventListener('dash:state', event => {
+  feedback = (event as CustomEvent<{label:string}>).detail.label;
+});
+
+function dash(action: string) {
+  if (!action || action === 'help') return help;
+  if (action !== 'status' && !actions.includes(action)) return 'Unknown action. Type dash help.';
+  view.hidden = false;
+  if (robot.hasAttribute('fallback')) return 'DASH is using the static illustration.';
+  if (!customElements.get('dash-robot')) return 'DASH is offline. View the hero to load the robot.';
+  if (action !== 'status') {
+    window.dispatchEvent(new CustomEvent('dash:command', {
+      detail: { id: robot.id, command: 'dash ' + action, target: action === 'lift' ? document.getElementById('dash-load') : undefined }
+    }));
+  }
+  const playback = robot.paused ? 'paused' : robot.still ? 'reduced motion' : 'enabled';
+  return ['DASH', robot.dataset.state, feedback, playback].filter(Boolean).join(' · ');
+}
+
 form.hidden = false;
 form.addEventListener('submit', event => {
  event.preventDefault();
  const command = input.value.trim().toLowerCase();
+ view.hidden = true;
  const destination = routes.get(command);
  if (destination) { location.assign(destination); return; }
- const messages = new Map([['help', [...routes.keys(),'whoami','clear'].join(' · ')], ['whoami', maker.name + ' — ' + maker.identity], ['clear','']]);
- output.textContent = messages.get(command) ?? 'Unknown command. Type help to see the list.';
+ const messages = new Map([['help', [...routes.keys(),'whoami','dash help','clear'].join(' · ')], ['whoami', maker.name + ' — ' + maker.identity], ['clear','']]);
+ output.textContent = /^dash(\s|$)/.test(command) ? dash(command.slice(4).trim()) : messages.get(command) ?? 'Unknown command. Type help to see the list.';
  input.value = '';
 });
 </script>

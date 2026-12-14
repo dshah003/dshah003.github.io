@@ -1,0 +1,47 @@
+---
+interface Props {
+  id?: string
+  mode?: 'auto' | 'idle' | 'wave' | 'look' | 'inspect' | 'sleep' | 'lift' | 'drive' | 'butterfly' | 'tinker' | 'tools' | 'drone' | '404' | 'charge' | 'scan' | 'rear'
+  progress?: number
+  manual?: boolean
+  class?: string
+}
+const { id, mode='auto', progress, manual=false, class:className }=Astro.props
+const folder=import.meta.env.BASE_URL.replace(/\/$/,'')+'/dash/'
+---
+<dash-robot id={id} mode={mode} progress={progress} manual={manual || undefined}
+  class={className} data-base={import.meta.env.BASE_URL} data-module={folder+'dash.js'}>
+  <img src={folder+'dash.webp'} width="1088" height="800" alt="DASH, an orange and ivory tracked robot, raises a gripper to wave." />
+</dash-robot>
+<style>
+  dash-robot { display:block; width:100%; aspect-ratio:1.36; --dash-button:var(--panel); --dash-ink:var(--ink); }
+  dash-robot > img { display:block; width:100%; height:auto; }
+</style>
+<script>
+  function mountDash() {
+    if (customElements.get('dash-robot')) return
+    const robots=document.querySelectorAll<HTMLElement>('dash-robot[data-module]')
+    if (!robots.length) return
+    const lazy=new IntersectionObserver(entries=>{
+      if (!entries.some(entry=>entry.isIntersecting)) return
+      lazy.disconnect()
+      const src=robots[0]?.dataset.module
+      if (!src || customElements.get('dash-robot')) return
+      // Load the prebuilt public asset directly so Vite won't transform it in development.
+      if (document.querySelector('script[data-dash-loader]')) return
+      const script = document.createElement('script')
+      script.dataset.dashLoader = ''
+      script.src = src
+      script.onerror = () => {
+        script.remove()
+        robots.forEach(robot => robot.setAttribute('fallback', ''))
+        console.warn('DASH is using the static poster.')
+      }
+      document.head.append(script)
+    }, {rootMargin:'220px'})
+    robots.forEach(r=>lazy.observe(r))
+    document.addEventListener('astro:before-swap',()=>lazy.disconnect(),{once:true})
+  }
+  mountDash()
+  document.addEventListener('astro:after-swap',mountDash)
+</script>

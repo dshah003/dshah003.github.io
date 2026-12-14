@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Workshop.astro';
 import ProjectGrid from '../components/ProjectGrid.astro';
+import Dash from '../components/Dash.astro';
 import RobotArm from '../components/RobotArm';
 import { sections, profiles } from '../data/workshop';
 export function getStaticPaths() {
@@ -11,8 +12,31 @@ const profile = { 'beyond-the-bench': 'YouTube', 'journey': 'LinkedIn' } as cons
 const external = section.slug in profile ? profile[section.slug as keyof typeof profile] : undefined;
 ---
 <Layout title={section.title} description={section.intro}><section class="section-page">
+<div class:list={{ companion: section.slug !== "journey" }}><div>
 <a href="/" class="eyebrow">← Maker’s Workshop</a><h1>{section.title}<span>.</span></h1><p class="lead">{section.intro}</p>
+{external && <a class="primary" href={profiles[external]}>Visit {external} ↗</a>}
+</div>
+{section.slug === 'workshop' && <Dash mode="tools" />}
+{section.slug === 'lab' && <Dash mode="tinker" />}
+{section.slug === 'beyond-the-bench' && <div class="travel">
+  <Dash id="travel-dash" mode="butterfly" />
+  <button class="secondary" data-dash-command="drone" data-dash-for="travel-dash">Check DASH’s drone</button>
+</div>}
+</div>
 {section.slug === 'workshop' && <ProjectGrid catalog/>}
 {section.slug === 'lab' && <div class="lab"><RobotArm client:load/></div>}
-{external && <a class="primary" href={profiles[external]}>Visit {external} ↗</a>}
 </section></Layout>
+
+<style>
+  .companion { display:grid; align-items:center; gap:1rem; margin-bottom:2rem; }
+  .companion .lead { margin-bottom:0; }
+  .companion .primary { margin-top:1.5rem; }
+  .companion > :global(dash-robot), .travel { width:min(14rem,100%); justify-self:center; }
+  .travel { text-align:center; position:relative; padding-bottom:2.75rem; }
+  .travel button { position:absolute; inset:auto 0 0; height:2.75rem; color:var(--amber); text-decoration:underline; text-underline-offset:.25em; }
+  :global(#travel-dash:not([ready])) ~ button { visibility:hidden; }
+  @media(min-width:711px) {
+    .companion { grid-template-columns:minmax(0,1fr) min(30%,19rem); }
+    .companion > :global(dash-robot), .travel { width:100%; }
+  }
+</style>
