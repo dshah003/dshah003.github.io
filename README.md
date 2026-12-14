@@ -28,7 +28,7 @@ Open [the local development site](http://localhost:4321/). For a phone preview, 
 
 ## Edit a project
 
-Edit project names, categories, and homepage selections in [the Workshop catalog](src/data/workshop.ts). Each case study lives in [the MDX project collection](src/content/projects/). Its filename matches the catalog slug, and its frontmatter description supplies both the catalog summary and the page introduction. For example, [the MARK V AMR entry](src/content/projects/mark-v-amr.mdx) generates `/workshop/mark-v-amr/`.
+Edit project names, categories, and homepage selections in [the Workshop catalog](src/data/workshop.ts). Each case study lives in [the MDX project collection](src/content/projects/). Its filename matches the catalog slug, and its frontmatter description supplies both the catalog summary and the page introduction. For example, [the Mark Five AMR entry](src/content/projects/mark-five.mdx) generates `/workshop/mark-five/`.
 
 ## Project documentation
 
