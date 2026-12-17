@@ -1,4 +1,4 @@
 ---
 import { maker, profiles } from '../data/workshop';
 ---
-<footer><div class="wrap foot"><a href="/" class="brand"><span class="stamp">DS</span>{maker.name}</a><nav aria-label="Public profiles">{Object.entries(profiles).map(([name, href]) => <a href={href}>{name} ↗</a>)}</nav></div></footer>
+<footer><div class="wrap foot"><a href="/" class="brand"><span class="stamp">DS</span>{maker.name}</a><p class="foot-copyright">© 2026 Darshan Shah. All rights reserved.</p><nav aria-label="Public profiles">{Object.entries(profiles).map(([name, href]) => <a href={href}>{name} ↗</a>)}</nav></div></footer>

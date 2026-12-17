@@ -39,3 +39,7 @@ Use [the Workshop layout](src/layouts/Workshop.astro) for new Workshop pages. Fo
 - [Roadmap](ROADMAP.md) tracks completed milestones, outstanding checks, and release tasks.
 - [Design brief](DESIGN.md) describes the site structure, visual system, and direction for future features. The [original HTML prototype](reference/workshop-preview.html) is the visual reference.
 - [Repository instructions](AGENTS.md) cover development, verification, content approval, and publication. Deployment to GitHub Pages requires Darshan’s explicit approval.
+
+## Copyright
+
+© 2026 Darshan Shah. All rights reserved. See [LICENSE](LICENSE) for details; third-party software and assets remain subject to their own licenses.

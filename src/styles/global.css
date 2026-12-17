@@ -98,6 +98,7 @@ h2 span,.section-page h1 span {color:var(--amber)}
 .terminal output {display:block;font:.85rem/1.7 var(--mono);margin-top:.6rem}
 footer {border-top:1px solid var(--rule)}
 .foot {flex-wrap:wrap;padding-block:1.5rem}
+.foot-copyright {margin:0;color:var(--muted);font-size:.82rem}
 .section-page {min-height:65vh;padding-block:clamp(2rem,6vw,6rem)}
 .section-page .lead {margin-bottom:2rem}
 .lab {max-width:560px}
