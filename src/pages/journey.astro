@@ -1,0 +1,232 @@
+---
+import Layout from '../layouts/Workshop.astro';
+import { profiles } from '../data/workshop';
+---
+<Layout title="Journey" description="A trail through mechatronics, robotics research and warehouse automation with DASH.">
+<div id="journey">
+<div class="j-bar"><div class="j-bar-inner"><h1>Journey</h1>
+<div class="j-tools" hidden><span class="j-count" aria-live="off"></span>
+<button id="cargo" aria-controls="inventory" aria-expanded="false">Cargo <span>0</span></button>
+<button id="prev" aria-label="Previous milestone">↑</button><button id="next" aria-label="Next milestone">↓</button></div>
+<aside id="inventory" hidden><strong>Rear cargo bed</strong><div id="items"></div></aside></div>
+<div class="j-meter" aria-hidden="true"></div></div>
+<div class="j-sheet">
+<svg class="j-road" aria-hidden="true" fill="none"><defs><path id="route"/></defs>
+<use class="curb" href="#route"/><use class="roadbed" href="#route"/>
+<use class="centerline" href="#route"/><use class="driven-line" href="#route"/>
+<g class="imprints"></g></svg>
+<div id="pilot"><svg class="fallback" aria-label="DASH seen from above" viewBox="-31 -37 62 74"><g stroke="#36403e" stroke-width="2"><rect fill="#414742" x="-23" y="-22" width="12" height="46" rx="6"/><rect fill="#414742" x="11" y="-22" width="12" height="46" rx="6"/><rect x="-15" y="-22" width="30" height="44" rx="4" fill="#fa922f"/><rect x="-12" y="0" width="24" height="17" fill="#929895"/><rect x="-14" y="-26" width="28" height="16" rx="5" fill="#fff3db"/><path d="M-10 -25h20" stroke="#1d3541" stroke-width="5"/><path d="M-14 -7l-10 -7 -2 -10m40 17 10 -7 2 -10" fill="none" stroke="#ba6028" stroke-width="5"/></g></svg><canvas aria-label="DASH"></canvas></div>
+<div class="j-stops"><section class="j-stop" id="stop-1" aria-labelledby="title-0" data-token="Gear">
+    <div class="j-marker" aria-hidden="true"><span>01</span></div>
+    <div class="j-exhibit" aria-hidden="true"><img alt="" src="/journey/model0.webp"><img alt="" class="j-wire" src="/journey/wire0.webp"></div>
+    <span class="j-drive-hint" aria-hidden="true">↓ Scroll to drive</span>
+    
+    <article class="j-card">
+      <div class="j-meta"><span>2012 – 2016</span><span>Education</span></div>
+      <h2 id="title-0">B.E. in Mechatronics</h2><h3>Acharya Institute of Technology</h3>
+      <p>My undergraduate work brought mechanics, electronics and software together. For JARVIS, that meant putting a six-axis arm on a mobile base.</p>
+      <figure><img loading="lazy" src="/journey/project4.webp" alt="JARVIS  /  mobile arm prototype"><figcaption>JARVIS  /  mobile arm prototype</figcaption></figure>
+    </article></section><section class="j-stop" id="stop-2" aria-labelledby="title-1" data-token="Buoy">
+    <div class="j-marker" aria-hidden="true"><span>02</span></div>
+    <div class="j-exhibit" aria-hidden="true"><img alt="" src="/journey/model1.webp"><img alt="" class="j-wire" src="/journey/wire1.webp"></div>
+    
+    <button class="j-sign" type="button" aria-label="Go to An autonomous boat"><span>2015</span>RoboBoat ↓</button>
+    <article class="j-card">
+      <div class="j-meta"><span>2015</span><span>Research internship</span></div>
+      <h2 id="title-1">An autonomous boat</h2><h3>Old Dominion University</h3>
+      <p>I worked with Team Big Blue for the AUVSI RoboBoat competition. I set up LiDAR and a network of ultrasonic sensors to help the boat map its surroundings and navigate.</p>
+      <figure><svg viewBox="0 0 400 160" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path class="faint" d="M20 80h360M200 6v148"/><path d="M67 76L220 47l98 40-98 42-153-24Z M67 76l153 26 98-15M220 102v27 M130 92V59l62-11 39 13v39 M130 59l64 14 37-12 M194 73v25 M176 52V26h16v23" class=""/><path d="M250 64l87-49M250 93l87 48M291 49q26 30 0 64M310 38q38 42 0 88M330 27q45 55 0 111" class="hot"/></svg><figcaption>RoboBoat  /  sensor coverage study</figcaption></figure>
+    </article></section><section class="j-stop" id="stop-3" aria-labelledby="title-2" data-token="Trophy">
+    <div class="j-marker" aria-hidden="true"><span>03</span></div>
+    <div class="j-exhibit" aria-hidden="true"><img alt="" src="/journey/model2.webp"><img alt="" class="j-wire" src="/journey/wire2.webp"></div>
+    
+    <button class="j-sign" type="button" aria-label="Go to JARVIS"><span>2016</span>JARVIS ↓</button>
+    <article class="j-card">
+      <div class="j-meta"><span>2016</span><span>Competitions & awards</span></div>
+      <h2 id="title-2">JARVIS</h2><h3>Acharya Institute of Technology</h3>
+      <p>The robot could respond to voice commands and learn pick-and-place motions by imitation.</p><ul><li>Shristi Innovation Award</li><li>IEEE Tech Expo, Bangalore · Third prize</li><li>AIT · Best Project Award</li></ul>
+      <figure><img loading="lazy" src="/journey/project6.webp" alt="JARVIS  /  folded configuration"><figcaption>JARVIS  /  folded configuration</figcaption></figure>
+    </article></section><section class="j-stop" id="stop-4" aria-labelledby="title-3" data-token="Circuit board">
+    <div class="j-marker" aria-hidden="true"><span>04</span></div>
+    <div class="j-exhibit" aria-hidden="true"><img alt="" src="/journey/model3.webp"><img alt="" class="j-wire" src="/journey/wire3.webp"></div>
+    
+    <button class="j-sign" type="button" aria-label="Go to ATOM Robotics"><span>2016 – 2017</span>ATOM ↓</button>
+    <article class="j-card">
+      <div class="j-meta"><span>2016 – 2017</span><span>Founder</span></div>
+      <h2 id="title-3">ATOM Robotics</h2><h3>Robotics & automation</h3>
+      <p>I founded ATOM Robotics and delivered 21 custom projects, from circuit boards to 3D-printed prototypes. I also ran five workshops on computer vision and embedded systems for more than 250 students.</p>
+      <figure><svg viewBox="0 0 400 160" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path class="faint" d="M20 80h360M200 6v148"/><path d="M85 22h228v116H85Z M169 49h61v61h-61Z M100 41h33v18h-33Z M247 94h43v23h-43Z" class=""/><path d="M159 56h10m61 0h10M177 39v10m0 61v10" class="hot"/><path d="M159 64h10m61 0h10M185 39v10m0 61v10" class="hot"/><path d="M159 72h10m61 0h10M193 39v10m0 61v10" class="hot"/><path d="M159 80h10m61 0h10M201 39v10m0 61v10" class="hot"/><path d="M159 88h10m61 0h10M209 39v10m0 61v10" class="hot"/><path d="M159 96h10m61 0h10M217 39v10m0 61v10" class="hot"/><path d="M159 104h10m61 0h10M225 39v10m0 61v10" class="hot"/><path d="M159 64h-17l-17 17H98 M159 80h-10l-19 19h-32 M159 96h-8l-25 25h-24 M240 64h12l22-22h24 M240 80h58" class=""/><circle cx="199" cy="80" r="15"/><circle class="hot" cx="199" cy="80" r="7.199999999999999"/></svg><figcaption>Prototyping  /  circuit layout</figcaption></figure>
+    </article></section><section class="j-stop" id="stop-5" aria-labelledby="title-4" data-token="Mortarboard">
+    <div class="j-marker" aria-hidden="true"><span>05</span></div>
+    <div class="j-exhibit" aria-hidden="true"><img alt="" src="/journey/model4.webp"><img alt="" class="j-wire" src="/journey/wire4.webp"></div>
+    
+    <button class="j-sign" type="button" aria-label="Go to M.Eng. in Robotics"><span>2017 – 2019</span>Maryland ↓</button>
+    <article class="j-card">
+      <div class="j-meta"><span>2017 – 2019</span><span>Education</span></div>
+      <h2 id="title-4">M.Eng. in Robotics</h2><h3>University of Maryland, College Park</h3>
+      <p>I studied robotics and computer vision. One project involved finding matching features across overlapping images and using them to stitch a panorama.</p>
+      <figure><img loading="lazy" src="/journey/project8.webp" alt="Project archive  /  leg kinematics sketch"><figcaption>Project archive  /  leg kinematics sketch</figcaption></figure>
+    </article></section><section class="j-stop" id="stop-6" aria-labelledby="title-5" data-token="Resistor">
+    <div class="j-marker" aria-hidden="true"><span>06</span></div>
+    <div class="j-exhibit" aria-hidden="true"><img alt="" src="/journey/model5.webp"><img alt="" class="j-wire" src="/journey/wire5.webp"></div>
+    
+    <button class="j-sign" type="button" aria-label="Go to Terrapin Works"><span>2018 – 2019</span>Terrapin Works ↓</button>
+    <article class="j-card">
+      <div class="j-meta"><span>2018 – 2019</span><span>Lab manager</span></div>
+      <h2 id="title-5">Terrapin Works</h2><h3>University of Maryland</h3>
+      <p>I managed the electronics teaching and prototyping labs and designed a vending machine so students could get components around the clock. In 2018, I also mentored student projects at BlueStamp Engineering.</p>
+      <figure><svg viewBox="0 0 400 160" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path class="faint" d="M20 80h360M200 6v148"/><path d="M137 11h111v138H137ZM147 20h75v87h-75ZM149 118h73v20h-73ZM230 45h10v26h-10Z" class=""/><path d="M153 27h15v12h-15Z" class=""/><path d="M176 27h15v12h-15Z" class="hot"/><path d="M199 27h15v12h-15Z" class=""/><path d="M153 47h15v12h-15Z" class=""/><path d="M176 47h15v12h-15Z" class="hot"/><path d="M199 47h15v12h-15Z" class=""/><path d="M153 67h15v12h-15Z" class=""/><path d="M176 67h15v12h-15Z" class="hot"/><path d="M199 67h15v12h-15Z" class=""/><path d="M153 87h15v12h-15Z" class=""/><path d="M176 87h15v12h-15Z" class="hot"/><path d="M199 87h15v12h-15Z" class=""/><path d="M257 16h40m-20 0v128m-20 0h40M96 71h32M80 78h48" class="faint"/></svg><figcaption>Lab equipment  /  parts dispenser</figcaption></figure>
+    </article></section><section class="j-stop" id="stop-7" aria-labelledby="title-6" data-token="Camera">
+    <div class="j-marker" aria-hidden="true"><span>07</span></div>
+    <div class="j-exhibit" aria-hidden="true"><img alt="" src="/journey/model6.webp"><img alt="" class="j-wire" src="/journey/wire6.webp"></div>
+    
+    <button class="j-sign" type="button" aria-label="Go to BITO Robotics"><span>2019 – 2020</span>BITO ↓</button>
+    <article class="j-card">
+      <div class="j-meta"><span>2019 – 2020</span><span>Perception engineer</span></div>
+      <h2 id="title-6">BITO Robotics</h2><h3>Autonomous forklifts</h3>
+      <p>I built a vision system that used a single RGB camera to detect pallets and estimate their position and orientation. The system gave a forklift the information it needed to line up with a pallet.</p>
+      <figure><svg viewBox="0 0 400 160" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path class="faint" d="M20 80h360M200 6v148"/><path d="M66 53h63v55H66zM129 68l23-12v49l-23-12ZM239 28h85v103h-85ZM239 80h85M280 28v103" class=""/><path d="M152 80L324 28M152 80l172 51M152 80h181" class="hot"/><circle cx="96" cy="80" r="18"/><circle class="hot" cx="96" cy="80" r="8.64"/><circle cx="280" cy="80" r="17"/><circle class="hot" cx="280" cy="80" r="8.16"/></svg><figcaption>Perception  /  single-camera geometry</figcaption></figure>
+    </article></section><section class="j-stop" id="stop-8" aria-labelledby="title-7" data-token="Carton">
+    <div class="j-marker" aria-hidden="true"><span>08</span></div>
+    <div class="j-exhibit" aria-hidden="true"><img alt="" src="/journey/model7.webp"><img alt="" class="j-wire" src="/journey/wire7.webp"></div>
+    
+    <button class="j-sign" type="button" aria-label="Go to Honeywell Intelligrated"><span>2020 – 2025</span>Honeywell ↓</button>
+    <article class="j-card">
+      <div class="j-meta"><span>2020 – 2025</span><span>Robotics software engineer</span></div>
+      <h2 id="title-7">Honeywell Intelligrated</h2><h3>Warehouse robotics</h3>
+      <p>I developed perception software for robots that unload trucks and take mixed cartons off pallets. I also built tools that let an operator step in remotely when a robot couldn’t identify a pick.</p>
+      <figure><svg viewBox="0 0 400 160" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path class="faint" d="M20 80h360M200 6v148"/><g transform="translate(103 72)"><path d="M0 0l43 -18 53 15 -43 20Z M0 0v42l53 18 43 -21V-3 M53 17v43" class=""/><path d="M20 -9l54 16v14" class="hot"/></g><g transform="translate(201 70)"><path d="M0 0l43 -18 53 15 -43 20Z M0 0v42l53 18 43 -21V-3 M53 17v43" class=""/><path d="M20 -9l54 16v14" class="hot"/></g><g transform="translate(103 28)"><path d="M0 0l43 -18 53 15 -43 20Z M0 0v42l53 18 43 -21V-3 M53 17v43" class=""/><path d="M20 -9l54 16v14" class="hot"/></g><path d="M252 84V19m-12 12 12-12 12 12" class="hot"/></svg><figcaption>Depalletization  /  mixed cartons</figcaption></figure>
+    </article></section><section class="j-stop" id="stop-9" aria-labelledby="title-8" data-token="Patent scroll">
+    <div class="j-marker" aria-hidden="true"><span>09</span></div>
+    <div class="j-exhibit" aria-hidden="true"><img alt="" src="/journey/model8.webp"><img alt="" class="j-wire" src="/journey/wire8.webp"></div>
+    
+    <button class="j-sign" type="button" aria-label="Go to Partial depalletization"><span>Oct 2025</span>US patent ↓</button>
+    <article class="j-card">
+      <div class="j-meta"><span>Oct 2025</span><span>Patent granted</span></div>
+      <h2 id="title-8">Partial depalletization</h2><h3>Co-inventor · US 12,454,058 B2</h3>
+      <p>I co-invented a method that lets a robot remove only part of a pallet load. The remaining cartons stay on the pallet.</p>
+      <a class="j-link" href="https://patents.google.com/patent/US12454058B2/en" target="_blank" rel="noopener noreferrer">Read the patent ↗</a><figure><svg viewBox="0 0 400 160" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path class="faint" d="M20 80h360M200 6v148"/><g transform="translate(103 70)"><path d="M0 0l43 -18 53 15 -43 20Z M0 0v42l53 18 43 -21V-3 M53 17v43" class=""/><path d="M20 -9l54 16v14" class="hot"/></g><g transform="translate(201 69)"><path d="M0 0l43 -18 53 15 -43 20Z M0 0v42l53 18 43 -21V-3 M53 17v43" class=""/><path d="M20 -9l54 16v14" class="hot"/></g><path d="M103 70V27l43 -18 53 15v43M103 27l53 17 43-20 M156 44v43" class="faint"/><path d="M223 13v35l-13 10m13-10 14 10M223 36h70" class="hot"/></svg><figcaption>US 12,454,058 B2  /  conceptual sketch</figcaption></figure>
+    </article></section><section class="j-stop" id="stop-10" aria-labelledby="title-9" data-token="Robot arm">
+    <div class="j-marker" aria-hidden="true"><span>10</span></div>
+    <div class="j-exhibit" aria-hidden="true"><img alt="" src="/journey/model9.webp"><img alt="" class="j-wire" src="/journey/wire9.webp"></div>
+    
+    <button class="j-sign" type="button" aria-label="Go to Honeywell Intelligrated"><span>Nov 2025 – present</span>Advanced robotics ↓</button>
+    <article class="j-card">
+      <div class="j-meta"><span>Nov 2025 – present</span><span>Advanced robotics engineer</span></div>
+      <h2 id="title-9">Honeywell Intelligrated</h2><h3>Mobile manipulation & AI</h3>
+      <p>I built a mobile robot that maps and navigates with ROS 2 and added an arm to it. I’ve been comparing ways to control the arm, from inverse kinematics to reinforcement learning.</p>
+      <figure><svg viewBox="0 0 400 160" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path class="faint" d="M20 80h360M200 6v148"/><path d="M109 110h164v24H109Z M136 110V96h53v14 M156 86l-24-40 19-10 25 45M162 33l81 14-4 17-80-12M267 61l19 8m-4-11 12 12-14 13" class=""/><circle cx="146" cy="40" r="15"/><circle class="hot" cx="146" cy="40" r="7.199999999999999"/><circle cx="256" cy="56" r="12"/><circle class="hot" cx="256" cy="56" r="5.76"/><circle cx="166" cy="91" r="11"/><circle class="hot" cx="166" cy="91" r="5.279999999999999"/><circle cx="134" cy="136" r="12"/><circle class="hot" cx="134" cy="136" r="5.76"/><circle cx="250" cy="136" r="12"/><circle class="hot" cx="250" cy="136" r="5.76"/></svg><figcaption>Mobile manipulation  /  concept</figcaption></figure>
+    </article></section><section class="j-stop" id="stop-11" aria-labelledby="title-10" data-token="">
+    <div class="j-marker" aria-hidden="true"><span>∞</span></div>
+    <div class="j-exhibit" aria-hidden="true"><img alt="" src="/journey/model10.webp"><img alt="" class="j-wire" src="/journey/wire10.webp"></div>
+    
+    <button class="j-sign" type="button" aria-label="Go to Still building."><span>Next</span>Next ↓</button>
+    <article class="j-card">
+      <div class="j-meta"><span>Next</span><span></span></div>
+      <h2 id="title-10">Still building.</h2>
+      <p>The most interesting things are probably still ahead of me.</p>
+      <div class="endlinks"><a href="/workshop/">Explore my Workshop ↗</a><a href="/lab/">Visit the Lab ↗</a><a href={profiles.LinkedIn} rel="noreferrer">Get in touch ↗</a></div>
+    </article></section></div>
+</div>
+</div>
+<script is:inline defer src="/journey/trail.js"></script>
+</Layout>
+<style is:global>
+#main:has(#journey) { width: 100%; max-width: none; padding: 0; border: 0; }
+#main:has(#journey) > .sheet-key { display:none; }
+#journey {
+  --sheet: light-dark(#e8ede3,#102932);
+  --surface: light-dark(#fffaf0,#17343c);
+  --ink: light-dark(#182f2c,#f3f2de);
+  --muted: light-dark(#435f58,#b0ccc4);
+  --pencil: light-dark(#78948b,#547b7a);
+  --rule: color-mix(in srgb,var(--pencil) 55%,transparent);
+  --orange: light-dark(#a34615,#ffad65);
+  --mono: 'IBM Plex Mono',monospace;
+  --display: 'Space Grotesk',sans-serif;
+  position:relative; color:var(--ink); background-color:var(--sheet);
+  font:15px/1.5 Inter,sans-serif; overflow-anchor:none;
+  background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--pencil) 10%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--pencil) 10%,transparent) 1px,transparent 1px);
+  background-size:112px 112px,112px 112px,16px 16px,16px 16px;
+  --rule:color-mix(in srgb,var(--pencil) 28%,transparent);
+}
+#journey * { box-sizing:border-box; }
+#journey [hidden] { display:none!important; }
+#journey .j-bar {position:sticky; top:0; z-index:5; background:var(--sheet); border-block:1px solid var(--rule);}
+#journey .j-bar-inner {position:relative; max-width:1080px; margin:auto; padding:10px clamp(14px,3vw,38px); display:flex; align-items:center; gap:12px; justify-content:space-between;}
+#journey h1 {font:650 clamp(25px,3.3vw,41px)/1.1 var(--display); margin:0; letter-spacing:-.065em;}
+#journey .j-tools {display:flex; align-items:center; gap:5px;}
+#journey button {color:var(--ink); background:transparent; border:1px solid var(--rule); border-radius:4px; min-width:36px; height:36px; cursor:pointer; font:500 16px var(--mono);}
+#journey button:disabled {opacity:.35;cursor:default;}
+#journey button:focus-visible,#journey a:focus-visible {outline:2px solid var(--orange);outline-offset:2px;}
+#journey #cargo {padding:0 10px; font-size:12px;}
+#journey #cargo span {color:var(--orange);}
+#journey .j-count {color:var(--muted); font:11px var(--mono); margin-right:10px; white-space:nowrap;}
+#journey .j-meter {position:absolute; inset:auto 0 -1px; height:2px; background:var(--orange); transform:scaleX(var(--progress,0));transform-origin:left;}
+#journey #inventory {position:absolute;z-index:5;right:12px;top:100%;width:min(280px,90vw);max-height:65svh;overflow:auto;border:1px solid var(--pencil);border-radius:6px;background:var(--surface);box-shadow:0 8px 24px #05171630;padding:16px;font:13px/1.65 var(--mono);}
+#journey #inventory strong {display:block;margin:0 0 8px;color:var(--orange);}
+#journey .j-sheet {position:relative;isolation:isolate;max-width:1080px;margin:auto;}
+#journey .j-road {position:absolute; inset:0; width:100%;height:100%;pointer-events:none;}
+#journey .curb {stroke:var(--pencil);stroke-width:var(--road-width,35px);opacity:.48;}
+#journey .roadbed {stroke:var(--sheet);stroke-width:calc(var(--road-width,35px) - 2px);}
+#journey .centerline {stroke:var(--pencil);stroke-width:1.5;stroke-dasharray:4 7;}
+#journey .driven-line {stroke:var(--orange);stroke-width:1.5;}
+#journey .imprints {stroke:var(--muted);stroke-linecap:round;}
+#journey .imprints path {animation:shoe-print 3.2s linear forwards;}
+@keyframes shoe-print {0%,20%{opacity:.76}100%{opacity:0}}
+#journey .j-stop {position:relative; min-height:clamp(490px,83svh,850px);padding:clamp(46px,10svh,96px) 6% 70px 50%; pointer-events:none;}
+#journey .j-card {position:relative;pointer-events:auto;width:100%;max-width:445px; padding:clamp(18px,2vw,29px); background:var(--surface);border:1px solid var(--rule);border-top:3px solid var(--orange); border-radius:2px 2px 7px 7px;box-shadow:4px 5px 0 color-mix(in srgb,var(--pencil) 13%,transparent);}
+#journey .j-card::before {content:'';position:absolute;right:100%;top:28px;width:clamp(15px,3.5vw,55px);border-top:1px solid var(--pencil);}
+#journey .j-meta {display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; font:500 10px/1.4 var(--mono);letter-spacing:.045em;text-transform:uppercase;color:var(--muted);}
+#journey .j-meta span:first-child {color:var(--orange);font-weight:650;}
+#journey h2 {margin:12px 0 5px;font:650 clamp(23px,2.5vw,37px)/1.04 var(--display);letter-spacing:-.055em;text-wrap:balance;}
+#journey h3 {margin:0;font:550 14px/1.35 var(--display);color:var(--muted);}
+#journey .j-card p,#journey .j-card ul {margin:14px 0 0; font-size:14px;line-height:1.55;}
+#journey .j-card ul {list-style:disc;padding-left:1.1em;}
+#journey figure {margin:16px 0 0;}
+#journey figure img,#journey figure svg {display:block;width:100%;height:clamp(96px,15vh,146px);object-fit:contain;background:color-mix(in srgb,var(--sheet) 78%,var(--surface));border-radius:3px;color:var(--muted);}
+#journey figcaption {font:10px/1.45 var(--mono);margin-top:6px;color:var(--muted);}
+#journey .hot {stroke:var(--orange);} #journey .faint {opacity:.3;}
+#journey .j-link,#journey .endlinks a {display:inline-block;color:var(--orange);margin:10px 12px 0 0;text-underline-offset:3px;font:600 14px var(--display);text-decoration:underline;}
+#journey .j-stop.j-pending .j-card {opacity:0; visibility:hidden;}
+#journey .j-arrived .j-card {animation:dossier-in .24s ease-out both;}
+@keyframes dossier-in {from{opacity:0;translate:0 5px}to{opacity:1;translate:0}}
+#journey .j-marker {position:absolute;left:var(--lane,24%);top:var(--station-y,160px);width:var(--pad-size,60px);height:calc(var(--pad-size,60px)*.72);transform:translate(-50%,-50%);border:1px dashed var(--pencil);border-radius:50%;background:var(--sheet);}
+#journey .j-marker::before {content:'';position:absolute;inset:4px;border:1px solid var(--rule);border-radius:inherit;}
+#journey .j-marker span {position:absolute;right:calc(100% + 7px);top:50%;transform:translateY(-50%);font:11px var(--mono);color:var(--muted);}
+#journey .j-current .j-marker {border-color:var(--orange);}
+#journey .j-exhibit {position:absolute;left:var(--exhibit-x,31%);top:var(--station-y,160px);width:clamp(90px,14vw,162px);aspect-ratio:824/680;transform:translate(-18%,-109%);}
+#journey .j-exhibit img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+#journey .j-exhibit .j-wire {opacity:0;filter:brightness(0) saturate(100%) invert(55%) sepia(12%) saturate(602%) hue-rotate(115deg);}
+#journey .j-pending .j-exhibit img:first-child,[data-blueprint='on'] #journey .j-exhibit img:first-child {opacity:0;}
+#journey .j-pending .j-wire,[data-blueprint='on'] #journey .j-wire {opacity:1;}
+#journey .j-drive-hint {position:absolute;left:var(--lane);top:calc(var(--station-y) + 65px);transform:translateX(-50%);color:var(--muted);font:11px var(--mono);white-space:nowrap;background:var(--sheet);padding:3px 5px;border-radius:3px;}
+#journey.has-driven .j-drive-hint {display:none;}
+#journey #pilot {display:none;position:absolute;z-index:2;top:0;left:0;width:clamp(110px,17vw,194px);aspect-ratio:560/430;pointer-events:none;will-change:transform;}
+#journey.j-ready #pilot {display:block;}
+#journey #pilot canvas {display:none;width:100%;height:100%;}
+#journey #pilot.ready canvas {display:block;}
+#journey .fallback {position:absolute;left:18%;width:64%;height:58%;top:calc(21% + var(--ground-offset,0px));}
+#journey #pilot.ready .fallback {display:none;}
+@media(max-width:640px) {
+  #journey .j-stop {padding:clamp(90px,14svh,132px) 4% 42px 31%;min-height:max(72svh,480px);}
+  #journey .j-card {padding:15px 14px;}
+  #journey .j-exhibit {width:clamp(80px,25vw,120px);left:54%;top:9px;transform:none;}
+  #journey .j-card::before {width:clamp(9px,3vw,18px);}
+  #journey .j-card p,#journey .j-card ul {font-size:13px;line-height:1.5;}
+  #journey h3 {font-size:12px;}
+  #journey figure img,#journey figure svg {height:89px;}
+  #journey .j-marker span {right:calc(100% + 2px);font-size:9px;}
+  #journey #pilot {width:clamp(83px,24vw,125px);}
+  #journey .j-drive-hint {font-size:9px;top:calc(var(--station-y) + 40px);}
+  #journey .j-count {margin-right:3px;font-size:10px;}
+}
+@media(max-width:370px) {#journey .j-bar-inner {padding:8px 10px;} #journey .j-tools {gap:3px;} #journey h1 {font-size:23px;}}
+@media(prefers-reduced-motion:reduce){#journey .j-card{animation:none!important;}}
+#journey .j-stop:last-child {min-height:100svh;}
+#journey .j-sign {display:none;position:absolute;left:50%;top:clamp(46px,10svh,96px);width:max-content;max-width:47%;height:auto;padding:8px 12px;text-align:left;border:1px dashed var(--pencil);background:var(--sheet);font:600 14px/1.4 var(--display);pointer-events:auto;}
+#journey .j-sign span {display:block;color:var(--muted);font:10px/1.55 var(--mono);}
+#journey .j-pending .j-sign {display:block;}
+@media(max-width:640px){#journey .j-sign{left:31%;top:clamp(90px,14svh,132px);max-width:64%;}}
+
+</style>

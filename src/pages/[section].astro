@@ -5,14 +5,14 @@ import Dash from '../components/Dash.astro';
 import RobotArm from '../components/RobotArm';
 import { sections, profiles } from '../data/workshop';
 export function getStaticPaths() {
- return sections.filter(section => section.slug !== 'about').map(section => ({ params: { section: section.slug }, props: { section } }));
+ return sections.filter(section => section.slug !== 'about' && section.slug !== 'journey').map(section => ({ params: { section: section.slug }, props: { section } }));
 }
 const { section } = Astro.props;
-const profile = { 'beyond-the-bench': 'YouTube', 'journey': 'LinkedIn' } as const;
+const profile = { 'beyond-the-bench': 'YouTube' } as const;
 const external = section.slug in profile ? profile[section.slug as keyof typeof profile] : undefined;
 ---
 <Layout title={section.title} description={section.intro}><section class="section-page">
-<div class:list={{ companion: section.slug !== "journey" }}><div>
+<div class="companion"><div>
 <a href="/" class="eyebrow">← Maker’s Workshop</a><h1>{section.title}<span>.</span></h1><p class="lead">{section.intro}</p>
 {external && <a class="primary" href={profiles[external]}>Visit {external} ↗</a>}
 </div>
