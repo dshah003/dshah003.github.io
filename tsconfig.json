@@ -6,7 +6,7 @@
   ],
   "exclude": [
     "dist",
-    "public/dash/dash.js"
+    "public/**/*.js"
   ],
   "compilerOptions": {
     "jsx": "react-jsx",

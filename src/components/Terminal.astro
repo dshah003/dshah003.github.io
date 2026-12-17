@@ -8,18 +8,20 @@ const form = document.querySelector<HTMLFormElement>('.terminal form')!;
 const input = form.querySelector('input')!;
 const output = document.querySelector<HTMLOutputElement>('.terminal output')!;
 const routes = new Map<string,string>([['home','/'], ...sections.map(s => [s.slug, '/'+s.slug+'/'] as [string,string])]);
-const robot = document.getElementById('hero-dash') as HTMLElement & { paused?: boolean; still?: boolean };
+// DASH is optional: on a page without the hero robot, dash commands report that it is absent.
+const robot = document.getElementById('hero-dash') as (HTMLElement & { paused?: boolean; still?: boolean }) | null;
 const view = document.querySelector<HTMLAnchorElement>('.terminal a')!;
 const actions = ['wave', 'inspect', 'scan', 'sleep', 'drive', 'lift', 'butterfly', 'drone', 'tools', 'tinker', 'rear', 'charge', 'reset', 'pause', 'resume'];
 const help = 'Type dash followed by ' + ['help', 'status', ...actions].join(' · ');
 let feedback = '';
-robot.addEventListener('dash:state', event => {
+robot?.addEventListener('dash:state', event => {
   feedback = (event as CustomEvent<{label:string}>).detail.label;
 });
 
 function dash(action: string) {
   if (!action || action === 'help') return help;
   if (action !== 'status' && !actions.includes(action)) return 'Unknown action. Type dash help.';
+  if (!robot) return 'DASH is not on this page. Type home to find DASH.';
   view.hidden = false;
   if (robot.hasAttribute('fallback')) return 'DASH is using the static illustration.';
   if (!customElements.get('dash-robot')) return 'DASH is offline. View the hero to load the robot.';

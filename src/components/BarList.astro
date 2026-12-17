@@ -23,7 +23,7 @@ const pct = (value: number) => (top > 0 ? (value / top) * 100 : 0);
         <tr>
           <th scope="row">{item.label}</th>
           <td>
-            <span class="track" aria-hidden="true"><span class="bar" style={`width:${pct(item.value)}%`}></span></span>
+            <svg class="track" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="bar" width={Math.max(pct(item.value), 0.5)} height="10" /></svg>
             <span class="value">{item.display ?? `${item.value}${unit}`}</span>
             {item.note && <span class="note">{item.note}</span>}
           </td>
@@ -41,10 +41,11 @@ const pct = (value: number) => (top > 0 ? (value / top) * 100 : 0);
   thead th { padding-bottom: .4rem; color: var(--muted); font: .66rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; text-align: left; }
   tbody th { width: 38%; padding: .3rem .75rem .3rem 0; font-weight: 500; text-align: left; vertical-align: middle; }
   td { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .6rem; padding: .3rem 0; }
-  .track { flex: 1 1 6rem; min-width: 4rem; }
-  .bar { display: block; height: .7rem; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--green); }
+  /* An SVG bar, not a style attribute, so the page works under a hash-based Content-Security-Policy. */
+  .track { flex: 1 1 6rem; min-width: 4rem; height: .7rem; overflow: visible; }
+  .bar { fill: var(--green); }
   .value { flex: 0 0 3.4rem; font: .8rem var(--mono); font-variant-numeric: tabular-nums; }
   .note { flex-basis: 100%; color: var(--muted); font-size: .78rem; }
   figcaption { margin-top: .75rem; color: var(--muted); font-size: .85rem; }
-  @media (forced-colors: active) { .bar { background: CanvasText; } }
+  @media (forced-colors: active) { .bar { fill: CanvasText; } }
 </style>

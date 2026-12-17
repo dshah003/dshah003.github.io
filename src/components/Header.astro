@@ -1,9 +1,12 @@
 ---
 import { sections, maker } from '../data/workshop';
+const path = Astro.url.pathname.replace(/\/$/, '');
+// The exact page is "page"; a parent section (e.g. Workshop on a project page) is "true".
+const current = (slug: string) => path === '/' + slug ? 'page' : path.startsWith('/' + slug + '/') ? 'true' : undefined;
 ---
 <header><div class="mast wrap">
 <a class="brand" href="/" aria-label={maker.name + ' — Home'}><span class="stamp">DS</span><span>{maker.name}<small>Maker’s Workshop</small></span></a>
-<nav aria-label="Main">{sections.map(s => <a aria-current={Astro.url.pathname.replace(/\/$/, '') === '/' + s.slug ? 'page' : undefined} href={'/' + s.slug + '/'}>{s.title}</a>)}</nav>
+<nav aria-label="Main">{sections.map(s => <a aria-current={current(s.slug)} href={'/' + s.slug + '/'}>{s.title}</a>)}</nav>
 <div class="tools" hidden>
 <button id="blueprint" aria-pressed="false"><span aria-hidden="true">▦</span> Blueprint</button>
 <button id="theme" title="Dark theme" aria-label="Dark theme" aria-pressed="false">◐</button>

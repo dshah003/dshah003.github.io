@@ -7,28 +7,30 @@ const { catalog = false } = Astro.props;
 const Heading = catalog ? 'h2' : 'h3';
 const studies = new Map((await getCollection('projects')).map(entry => [entry.id, entry.data.description]));
 const selection = catalog ? projects : projects.filter(project => project.featured);
+const figure = (index: number) => 'FIG. ' + String(index + 1).padStart(2, '0');
 ---
 <div class="projects">
   {selection.map((project, index) => {
     const fallback = catalog ? undefined : '/workshop/#' + project.slug;
-    const href = studies.has(project.slug) ? '/workshop/' + project.slug + '/' : fallback;
+    const summary = studies.get(project.slug);
+    const href = summary !== undefined ? '/workshop/' + project.slug + '/' : fallback;
     return (
       <article id={project.slug} class:list={['project', 'panel', 'art' in project && project.art]}>
         {'art' in project && <div class="plate">
-          <span class="figure mono">FIG. 0{index + 1}</span>
+          <span class="figure mono">{figure(index)}</span>
           <ProjectArt art={project.art}/>
           <span class="plate-note mono">CONCEPT SKETCH</span>
         </div>}
         {'image' in project && <div class="plate photo">
           <img src={project.image.src} width={project.image.width} height={project.image.height} alt={project.image.alt} loading="lazy" decoding="async"/>
-          <span class="figure mono">FIG. 0{index + 1}</span>
+          <span class="figure mono">{figure(index)}</span>
           <span class="plate-note mono">{project.image.note}</span>
         </div>}
         <div class="project-caption">
           <div>
             <small>{project.category}</small>
             <Heading>{href ? <a href={href}>{nameParts(project.name).map((part, i) => <>{i > 0 && <wbr/>}{part}</>)}</a> : project.name}</Heading>
-            {catalog && <p class="summary">{studies.get(project.slug)}</p>}
+            {catalog && summary && <p class="summary">{summary}</p>}
           </div>
           {href && <span class="jump" aria-hidden="true">↗</span>}
         </div>

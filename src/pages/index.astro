@@ -37,6 +37,10 @@ import { maker, sections } from '../data/workshop';
 <script>
   const robot = document.getElementById('hero-dash')!;
   const hint = document.querySelector<HTMLElement>('.mascot figcaption span')!;
+  // Registered once: `ready` can toggle (WebGL context lost/restored), and the observer would stack listeners.
+  robot.addEventListener('dash:state', event => {
+    if ((event as CustomEvent).detail.name === 'wave') hint.hidden = true;
+  });
   const observer = new MutationObserver(() => {
     if (!robot.hasAttribute('ready')) {
       hint.hidden = true;
@@ -47,9 +51,6 @@ import { maker, sections } from '../data/workshop';
       localStorage.setItem('workshop-dash-hint', 'seen');
     } catch {}
     hint.hidden = false;
-    robot.addEventListener('dash:state', event => {
-      if ((event as CustomEvent).detail.name === 'wave') hint.hidden = true;
-    });
   });
   observer.observe(robot, { attributes:true, attributeFilter:['ready'] });
 </script>

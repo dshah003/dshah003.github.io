@@ -4,6 +4,7 @@ import Footer from '../components/Footer.astro';
 import '../styles/global.css';
 import { maker } from '../data/workshop';
 import Base from './Base.astro';
+import { themeInit } from '../scripts/theme-init.mjs';
 
 interface Props {
   title: string;
@@ -11,21 +12,23 @@ interface Props {
 }
 
 const { title, description = maker.identity + ' ' + maker.tagline } = Astro.props;
+const pageTitle = `${title} · ${maker.name}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <Base>
   <Fragment slot="head">
     <meta name="description" content={description} />
-    <title>{title} · {maker.name}</title>
+    <title>{pageTitle}</title>
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={maker.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
     <link rel="icon" href="/mark.svg" />
-    <script is:inline>
-      try {
-        for (const key of ['theme', 'blueprint']) {
-          const stored = localStorage.getItem('workshop-' + key);
-          if (stored) document.documentElement.dataset[key] = stored;
-        }
-      } catch {}
-    </script>
+    <script is:inline set:html={themeInit} />
   </Fragment>
   <a class="skip" href="#main">Skip to content</a>
   <Header />

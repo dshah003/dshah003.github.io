@@ -26,3 +26,7 @@ pnpm-debug.log*
 /ROADMAP.md
 /AGENTS.md
 
+
+# Playwright
+test-results/
+playwright-report/

@@ -1,19 +1,23 @@
+---
+// Cloudflare Web Analytics loads in production builds only, so local visits are not counted.
+const analytics = import.meta.env.PROD;
+---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <slot name="head" />
   </head>
   <body>
     <slot />
-    <!-- Cloudflare Web Analytics -->
-    <script
-      is:inline
-      type="module"
-      src="https://static.cloudflareinsights.com/beacon.min.js"
-      data-cf-beacon='{"token": "36ac80880e7c45bdbd052d4a9f964fac"}'
-    ></script>
-    <!-- End Cloudflare Web Analytics -->
+    {analytics && (
+      <script
+        is:inline
+        type="module"
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon='{"token": "36ac80880e7c45bdbd052d4a9f964fac"}'
+      ></script>
+    )}
   </body>
 </html>
