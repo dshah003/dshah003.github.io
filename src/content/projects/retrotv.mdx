@@ -5,9 +5,9 @@ description: "A $5 estate-sale portable TV had nothing left to receive after ana
 import SignalChain from '../../components/SignalChain.astro';
 import StepFlow from '../../components/StepFlow.astro';
 
-<figure class="portrait">
-  <img src="/projects/retrotv/bentley-portable.webp" width="1000" height="1244" alt="A gray Bentley portable television seen from the front left, with a carry handle on top, a telescoping antenna raised at the back, a small screen with a deep hood, and a control panel with a channel dial and four knobs." />
-  <figcaption>The Bentley portable, with its carry handle up and telescoping antenna raised. The background has been edited out.</figcaption>
+<figure>
+  <img src="/projects/retrotv/bentley-portable.webp" width="1200" height="900" alt="Bugs Bunny on the screen of the Bentley portable TV, with its tuning dial and four control knobs visible to the right." />
+  <figcaption>The Bentley portable playing a Bugs Bunny cartoon.</figcaption>
 </figure>
 
 ## A $5 find with nothing to watch
@@ -49,13 +49,21 @@ To the television, that looks like an ordinary local station. Tune to the modula
 />
 
 <figure>
-  <img src="/projects/retrotv/bentley-front.webp" width="1200" height="812" loading="lazy" alt="Front view of the Bentley TV. A channel window labeled VHF and UHF sits above four knobs labeled Bright, Volume, Contrast and Selector. The screen is off and reflects the room." />
+  <img src="/projects/retrotv/bentley-front.webp" width="1200" height="900" loading="lazy" alt="A cartoon bull on the Bentley TV screen, beside the VHF and UHF channel window and the Bright, Volume, Contrast and Selector knobs." />
   <figcaption>The front panel. The Selector knob switches between VHF low (channels 2–6), VHF high (7–13) and UHF (14–83), and the Tuning knob on the side picks the channel within that band.</figcaption>
 </figure>
 
 ## A channel that’s always on
 
 A Raspberry Pi 3 supplies the programming. There is no keyboard, remote or menu. When the Pi has power, the channel is on the air.
+
+<figure>
+  <video controls playsInline preload="none" width="1280" height="720" poster="/projects/retrotv/retrotv-demo-poster.webp" aria-labelledby="retrotv-demo-caption">
+    <source src="/projects/retrotv/retrotv-demo.mp4" type="video/mp4" />
+    <a href="/projects/retrotv/retrotv-demo.mp4">Download the RetroTV demo</a>
+  </video>
+  <figcaption id="retrotv-demo-caption">A 30-second demo of the Bentley portable TV playing a cartoon.</figcaption>
+</figure>
 
 <StepFlow
   label="What RetroTV does from power-on to continuous playback"

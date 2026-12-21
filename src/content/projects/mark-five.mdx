@@ -22,10 +22,16 @@ The test that mattered most was a doorway. The cart is about 40 cm wide and the 
 
 The first Mark Five was a small tracked rover with a 3D-printed arm on top, driven by an Arduino and a Jetson Nano.
 
-<figure>
-  <img src="/projects/mark-five/mark-five-v1-tracked.webp" width="1100" height="896" loading="lazy" alt="The first Mark Five: a small black tracked rover with an acrylic deck, a silver depth camera on the front, two antennas at the back and a black 3D-printed servo arm with a large gripper." />
-  <figcaption>The first, tracked version of Mark Five, with the depth camera on the nose and a 3D-printed servo arm. The background has been edited out.</figcaption>
-</figure>
+<div class="pair">
+  <figure>
+    <img src="/projects/mark-five/tracked-rover.webp" width="997" height="1406" loading="lazy" decoding="async" alt="A black tracked rover with a front-mounted silver depth camera, exposed electronics, and a raised arm with a gripper." />
+    <figcaption>The first version of Mark Five paired a tracked base with a front-mounted depth camera and a 3D-printed arm.</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/mark-five/utility-cart.webp" width="871" height="1451" loading="lazy" decoding="async" alt="A black three-tier utility cart in a hallway, with a robot arm in the top basket, a power station in the middle, and a depth camera above the bottom basket." />
+    <figcaption>The current Mark Five on an IKEA RÅSKOG utility cart.</figcaption>
+  </figure>
+</div>
 
 The current version is built on an IKEA RÅSKOG utility cart, an idea borrowed from the XLeRobot project. The cart’s baskets hold a portable power station and the electronics. The aim is a mobile manipulation platform with room for an SO-101 arm. The robot’s 3D model in ROS uses the cart’s actual CAD geometry, checked against a tape measure. That way the navigation software knows exactly where the lidar and camera sit and how far the cart’s nose sticks out.
 

@@ -1,0 +1,164 @@
+---
+description: "Exploring Code as Policies, computer vision, and robotic manipulation with an SO-101 arm."
+italicLead: true
+---
+
+import SignalChain from '../../components/SignalChain.astro';
+import BarList from '../../components/BarList.astro';
+
+I wanted to give the arm new tasks without writing a routine or recording demonstrations for each one. “What tools can you see?” calls for a description of the scene. “Move between the cup and the bottle” requires the arm to locate two objects and calculate a point between them. “Put the block in the tray” adds a grasp, a transfer, and a release.
+
+The software runs end to end with a mock arm and camera. On the bench, I’ve calibrated the camera against the arm and measured how closely the gripper follows commands. The open challenge is getting repeatable grasps from a typed instruction.
+
+<div class="pair">
+  <figure>
+    <img src="/projects/code-as-policy/so101-arm-close-up.webp" width="896" height="1195" alt="Black SO-101 arm with exposed servo wiring and its gripper raised above the workbench." />
+    <figcaption>Five joints position the gripper. A sixth servo opens and closes the jaws.</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/code-as-policy/so101-simulation.webp" width="731" height="680" alt="Yellow model of the SO-101 with its gripper extended over a blue grid." />
+    <figcaption>The SO-101 model in MuJoCo shows how the joint angles determine the gripper’s reach and orientation.</figcaption>
+  </figure>
+</div>
+
+## Code as policy
+
+A policy tells a robot what action to take given what it observes. In my implementation, that policy is a short Python program. I adapted this approach from Jacky Liang and colleagues’ [Code as Policies](https://code-as-policies.github.io/).
+
+I give the language model my instruction, a description of the scene, the current joint angles, and the functions available through the robot API. It can combine those functions with arithmetic, loops, and decisions. For the block and tray task, it can call `find_object` twice, check that both objects are visible, then call `pick_up` and `place_at`.
+
+The model can write code for new object names and combinations of actions. What the arm can execute depends on the functions I’ve implemented, what the camera detects, and what the gripper can reach and hold.
+
+For example, suppose I ask, **“Move halfway between the cup and the bottle, 8 cm above the higher of the two.”** There’s no `move_halfway_between` command. This illustrative policy runs against the mock arm and camera.
+
+```python
+cup = robot.find_object("cup")
+bottle = robot.find_object("bottle")
+
+if cup and bottle:
+    a, b = cup.position, bottle.position
+    target = Position(
+        (a.x + b.x) / 2,
+        (a.y + b.y) / 2,
+        max(a.z, b.z) + 0.08,
+    )
+    result = robot.move_to(target)
+    if not result.success:
+        robot.say(result.message)
+else:
+    robot.say("I need to see both objects.")
+```
+
+The API uses meters, so the 8 cm clearance becomes `0.08`. In the mock scene, moving the bottle 6 cm along one axis shifted the target 3 cm along that axis. With the bottle missing, the program reported the problem and the arm stayed put.
+
+## From an instruction to motion
+
+<SignalChain
+  label="How the program uses vision to locate an object and motion control to reach it"
+  rows={[
+    {
+      title: 'Task planning',
+      nodes: [
+        { name: 'Instruction', detail: 'Task, scene and joint angles' },
+        { name: 'Language model', detail: 'Combines robot API calls' },
+        { name: 'Execution', detail: 'Review and run the program' },
+      ],
+      links: ['text', 'Python'],
+    },
+    {
+      title: 'Finding an object',
+      nodes: [
+        { name: 'Detection', detail: 'Find the named object in the image' },
+        { name: 'Depth', detail: 'Estimate its 3D position' },
+        { name: 'Calibration', detail: 'Express it relative to the arm base' },
+      ],
+      links: ['pixels', '3D point'],
+    },
+    {
+      title: 'Reaching a target',
+      nodes: [
+        { name: 'Waypoints', detail: 'Define the gripper path' },
+        { name: 'Inverse kinematics', detail: 'Solve for joint angles' },
+        { name: 'SO-101', detail: 'Move and read back joint positions' },
+      ],
+      links: ['poses', 'angles'],
+    },
+  ]}
+/>
+
+**Execution.** By default, I review the generated Python before it runs. The executor screens for operations such as imports and file access, restricts the available built-ins, and sets a 30-second time limit. If the code raises an exception, the model can use the error to revise the program. The program itself handles routine outcomes such as a missing object or an unreachable target.
+
+**Vision.** When the program calls `find_object`, the camera software uses the requested name to search a RealSense D435 color image. Grounding DINO finds a bounding box and SAM 2 outlines the object inside it. The software samples valid depth readings inside that outline and combines their median with the center of the mask to estimate a 3D point. [Grounding DINO](https://arxiv.org/abs/2303.05499) · [SAM 2](https://arxiv.org/abs/2408.00714)
+
+**Motion.** I use LeRobot and the Placo solver with the SO-101’s joint and link geometry. Forward kinematics converts measured joint angles into a gripper pose. Inverse kinematics works in the other direction. With five positioning joints, the arm has limited freedom to choose its wrist angle at a given point. My solver first aims the jaws toward the desired angle, then refines the position while allowing the wrist angle to vary. The controller checks workspace bounds and joint limits along the way.
+
+## Hand-eye calibration
+
+The camera measures an object relative to its lens. The motion controller needs the same point relative to the base of the arm. My camera stays fixed above the bench while the gripper moves, a setup called [eye-to-hand calibration](https://www.mathworks.com/help/vision/ug/what-is-robot-hand-eye-calibration.html).
+
+I mounted a 50 mm ArUco marker on the gripper and recorded 22 poses. At each pose, the camera estimated the marker’s location from its four corners. The joint readings gave me the gripper pose in the arm’s coordinate system.
+
+<figure>
+  <img src="/projects/code-as-policy/gripper-aruco.webp" width="1200" height="900" loading="lazy" decoding="async" alt="Square black-and-white ArUco marker attached to the SO-101 gripper above a cutting mat." />
+  <figcaption>The marker moves with the gripper. Its center stays the same distance from the jaws as the wrist turns.</figcaption>
+</figure>
+
+The conversion is `p_base = R × p_camera + t`. The rotation `R` aligns the axes and the translation `t` accounts for the distance and direction between the two origins. I estimated both together with the offset from the gripper to the marker center. Each capture then gave me two estimates of the same point. The distance between them is the calibration residual.
+
+After excluding one outlier, the residuals averaged **6.7 cm** and reached **12.9 cm**. Even the average disagreement was several times my roughly 2 cm allowance for an entire pick. That made calibration a limiting factor before the arm moved.
+
+<figure class="portrait">
+  <img src="/projects/code-as-policy/depth-click.webp" width="932" height="847" loading="lazy" decoding="async" alt="Camera view with a green crosshair on a toy bee, the marked gripper beside it, and the selected point’s X, Y and Z coordinates." />
+  <figcaption>In my click-to-target tool, I selected the bee by hand. The green numbers show its estimated position relative to the arm base. This let me check the coordinate conversion independently of object detection.</figcaption>
+</figure>
+
+The newer calibration tool uses the gripper tip itself. I click the same spot on the tip in several poses, pairing camera depth with the gripper pose from forward kinematics. Varying the wrist angle helps the solver distinguish a tip offset that rotates with the gripper from a camera offset that stays fixed.
+
+In a **synthetic test** with 12 poses and 3 mm of added camera noise, the fit had a root-mean-square residual of 4.4 mm. The solver mapped a separate test point to within 5.3 mm of its known position.
+
+## A bench example — “Pick up a pen”
+
+One request I tried was “Pick up a pen.” It exposes a limitation of using a single point to represent an object. The center of the pen tells the arm where to reach, but the direction of the barrel matters too. The jaws need to close across it.
+
+<figure>
+  <img src="/projects/code-as-policy/pen-command.webp" width="814" height="481" loading="lazy" decoding="async" alt="Terminal startup logs show the vision pipeline ready and the SO-101 connected. The prompt reads “Pick up the pen.”" />
+  <figcaption>The terminal during the bench test, from startup diagnostics to the typed pickup request.</figcaption>
+</figure>
+
+<div class="pair">
+  <figure>
+    <img src="/projects/code-as-policy/so101-at-the-pen.webp" width="720" height="960" loading="lazy" decoding="async" alt="Under the overhead camera, the gripper reaches a black pen beside a screwdriver and toy cars." />
+    <figcaption>The jaws approach the pen at the surface of the bench.</figcaption>
+  </figure>
+  <figure>
+    <img src="/projects/code-as-policy/so101-holding-the-pen.webp" width="720" height="960" loading="lazy" decoding="async" alt="The extended SO-101 holds the black pen above the workbench." />
+    <figcaption>The gripper holds the pen clear of the bench.</figcaption>
+  </figure>
+</div>
+
+The `pick_up` routine opens the gripper, moves 8 cm above the target, descends in a straight line, closes the jaws, and lifts. The API reports `is_holding()` as true after commanding the jaws to close. A missed grasp can therefore look successful to the program.
+
+## Accuracy on the bench
+
+I checked the gripper position against a ruler with the motors relaxed. That test passed. To isolate motion error from camera error, I then commanded three moves to known coordinates and used the joint readings to calculate where the gripper ended up.
+
+<BarList
+  title="Gripper position error after each commanded move"
+  columns={['Motion', 'Distance from target']}
+  unit=" mm"
+  items={[
+    { label: 'Approach', value: 45.2 },
+    { label: 'Descend', value: 14.0, display: '14.0 mm' },
+    { label: 'Lift', value: 26.8 },
+  ]}
+  caption="All three moves exceeded my 10 mm target. The approach and lift ended at the same commanded point but produced different errors."
+/>
+
+At the home pose, I measured 2.8° of droop at the shoulder. The gripper height also changed as the arm settled. Both effects matter when the gripper has to clear the table by millimeters.
+
+## Next steps
+
+- **Improve positioning.** Test a higher shoulder position gain and repeat the same moves with a consistent settling time.
+- **Verify calibration on hardware.** Fit the gripper-tip transform, check for a root-mean-square residual below 10 mm, then measure points left out of the fit.
+- **Verify the grasp.** Check whether the object actually lifted before attempting to place it. That would give the policy a reason to retry or ask for help.
+- **Add voice input.** Connect my local speech tools so spoken requests can use the same Python interface as typed ones.

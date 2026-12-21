@@ -20,7 +20,7 @@ const { Content } = await render(entry);
   <article class="section-page">
     <a class="eyebrow" href={'/workshop/#' + project.slug}>← Workshop</a>
     <h1>{nameParts(project.name).map((part, i) => <>{i > 0 && <wbr/>}{part}</>)}<span>.</span></h1>
-    <p class="lead">{entry.data.description}</p>
+    <p class:list={['lead', { italic: entry.data.italicLead }]}>{entry.data.description}</p>
     <div class="prose"><Content /></div>
   </article>
 </Layout>
@@ -32,7 +32,7 @@ const { Content } = await render(entry);
   .prose :global(h2) { font-size: clamp(1.5rem, 3vw, 2rem); margin-block: 2rem .75rem; }
   .prose :global(p + p) { margin-top: 1rem; }
   .prose :global(figure) { margin-block: 1.5rem; }
-  .prose :global(img) { display: block; width: 100%; height: auto; border-radius: 6px; }
+  .prose :global(img), .prose :global(video) { display: block; width: 100%; height: auto; border-radius: 6px; }
   .prose :global(figcaption) { margin-top: .5rem; color: var(--muted); font-size: .9rem; }
   .prose :global(figure.portrait) { max-width: 28rem; }
   .prose :global(.pair) { display: grid; gap: 1rem; margin-block: 1.5rem; }
