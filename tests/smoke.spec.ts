@@ -76,7 +76,7 @@ test.describe('Journey accessibility', () => {
     await expect(patentStop.locator('.j-card')).toHaveCSS('opacity', '0');
     // Screen readers still get every stop's heading and text.
     const tree = await page.locator('.j-stops').ariaSnapshot();
-    for (const title of ['B.E. in Mechatronics', 'M.Eng. in Robotics', 'Partial depalletization', 'Still building.']) {
+    for (const title of ['B.E. in Mechatronics', 'Masters in Robotics', 'Partial depalletization', 'Still building.']) {
       expect(tree).toContain(title);
     }
     expect(tree).toContain('Read the patent');

@@ -1,0 +1,73 @@
+<svg class="laser-cutter" viewBox="0 0 280 160" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse class="shadow" cx="139" cy="138" rx="116" ry="12" />
+
+  <!-- Cabinet, front panel and side vents -->
+  <path class="side" d="M206 75 258 45v56l-52 33Z" />
+  <path class="front" d="M22 75h184v59H22Z" />
+  <path class="trim" d="M22 80h184v14H22Z" />
+  <path class="trim" d="M35 134h19v8H35ZM177 134h19v8h-19Z" />
+  <path class="detail" d="m218 94 28-16m-28 23 28-16m-28 23 28-16" />
+  <path class="drawer" d="M37 101h112v22H37Z" />
+  <path class="detail" d="M80 106h27" />
+  <rect class="screen" x="164" y="102" width="29" height="13" rx="2" />
+  <path class="detail" d="M171 108h15" />
+  <circle class="accent" cx="186" cy="122" r="3.5" />
+
+  <!-- Enclosed cutting bed seen through the lid -->
+  <path class="lid" d="M22 75 74 33h164l20 12-52 35H22Z" />
+  <path class="window" d="M51 70 88 42h132l-40 28Z" />
+  <path class="bed-detail" d="m59 65 132 0m-123-6h132m-123-6h132" />
+  <path class="sheet" d="m97 64 14-13h57l-15 13Z" />
+  <path class="cut" d="m117 60 8-6h17l-8 6Z" />
+  <path class="gantry" d="M83 49h126" />
+  <path class="head" d="M122 46h16v9h-16Z" />
+  <path class="beam" d="M130 55v3" />
+  <path class="detail" d="M85 75h49m-98 12h6m147 0h6" />
+</svg>
+
+<style>
+  .laser-cutter {
+    --outline: light-dark(#30433f, #101e23);
+    --front: light-dark(#c7d3ca, #8aaba5);
+    --side: light-dark(#79928a, #486763);
+    --lid: light-dark(#a4b9ad, #759992);
+    --trim: light-dark(#566d66, #365550);
+    --window: light-dark(#435750, #294740);
+    --detail: light-dark(#223d35, #1a3532);
+    --accent: light-dark(#b3511f, #ffd18d);
+    --sheet-stock: light-dark(#edcb8e, #e5bd79);
+    display: block;
+    width: 100%;
+    height: 100%;
+    stroke: var(--outline);
+    stroke-width: 1.65;
+  }
+
+  :global(.j-pending) .laser-cutter,
+  :global([data-blueprint='on']) .laser-cutter {
+    --outline: var(--pencil);
+    --front: var(--surface);
+    --side: var(--sheet);
+    --lid: var(--surface);
+    --trim: var(--sheet);
+    --window: var(--sheet);
+    --detail: var(--pencil);
+    --accent: var(--orange);
+    --sheet-stock: var(--surface);
+  }
+
+  .shadow { fill: var(--outline); opacity: .16; stroke: none; }
+  .front { fill: var(--front); }
+  .side, .drawer { fill: var(--side); }
+  .trim, .head { fill: var(--trim); }
+  .lid { fill: var(--lid); }
+  .window, .screen { fill: var(--window); }
+  .sheet { fill: var(--sheet-stock); }
+  .accent { fill: var(--accent); }
+  .detail { fill: none; stroke: var(--detail); }
+  .screen + .detail { stroke: var(--accent); }
+  .bed-detail { fill: none; stroke: var(--lid); opacity: .55; }
+  .cut, .beam { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .cut { stroke: var(--outline); stroke-width: 1.25; }
+  .gantry { stroke: var(--lid); stroke-width: 3; }
+</style>

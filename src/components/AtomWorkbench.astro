@@ -1,0 +1,102 @@
+<div class="study" role="img" aria-label="Illustrative prototype study. A sketch of a twin-lens sensor becomes a wired circuit board, gains a 3D-printed shell, and powers on.">
+  <svg viewBox="0 0 160 108" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+    <defs>
+      <path id="atom-shell" d="M17 54 33 37h92l17 15v30l-14 12H32L17 81Z" />
+      <pattern id="atom-filament" width="4" height="4" patternUnits="userSpaceOnUse">
+        <rect width="4" height="4" fill="var(--housing)" />
+        <path d="M0 3.5h4" stroke="var(--edge)" opacity=".55" />
+      </pattern>
+    </defs>
+
+    <g class="sketch" fill="none" stroke="var(--muted)" stroke-width="1.5">
+      <use href="#atom-shell" />
+      <path d="m17 54 14 11h98l13-13M32 65v29m96-29v29" />
+      <ellipse cx="54" cy="77" rx="10" ry="9" /><ellipse cx="103" cy="77" rx="10" ry="9" />
+      <path d="M8 77h144M54 57v41m49-41v41" stroke-dasharray="4 4" opacity=".65" />
+      <path d="M31 25h96m-96-4v8m96-8v8" />
+    </g>
+
+    <g class="electronics" stroke="var(--edge)" stroke-width="2">
+      <path d="m19 72 20-26h82l19 19-12 21H33Z" fill="var(--board)" />
+      <path d="M44 55h14l7 7h19m6-11h21m-76 18h19l10 8h39" stroke="var(--trace)" fill="none" />
+      <rect x="66" y="51" width="20" height="15" rx="2" fill="var(--edge)" />
+      <path d="M69 49v-3m6 3v-3m6 3v-3m-12 22v3m6-3v3m6-3v3" stroke="var(--trace)" />
+      <g fill="var(--rim)"><circle cx="54" cy="77" r="10" /><circle cx="103" cy="77" r="10" /></g>
+      <g fill="var(--glass)"><circle cx="54" cy="77" r="5" /><circle cx="103" cy="77" r="5" /></g>
+    </g>
+
+    <g class="print">
+      <use href="#atom-shell" fill="url(#atom-filament)" stroke="var(--edge)" stroke-width="2" />
+    </g>
+    <g class="nozzle" fill="var(--rim)" stroke="var(--edge)" stroke-width="2">
+      <path d="M0 0h14v8H0Z M3 8h8l-4 6Z" />
+    </g>
+
+    <g class="finished" stroke="var(--edge)" stroke-width="2">
+      <use href="#atom-shell" fill="var(--housing)" />
+      <path d="m17 54 15 9h96l14-11v30l-14 12H32L17 81Z" fill="var(--rim)" />
+      <rect x="32" y="65" width="96" height="25" rx="9" fill="var(--edge)" />
+      <g fill="var(--glass)" stroke="var(--rim)" stroke-width="3">
+        <circle cx="54" cy="77" r="9" /><circle cx="103" cy="77" r="9" />
+      </g>
+      <path d="m49 75 3-3m46 3 3-3" stroke="var(--trace)" />
+      <path d="M69 44h28m-31 5h28" opacity=".65" />
+      <circle cx="79" cy="77" r="3" fill="var(--led)" stroke="none" />
+    </g>
+  </svg>
+  <div class="captions" aria-hidden="true">
+    <span class="sketch">Sketch</span><span class="electronics">Electronics</span>
+    <span class="print-label">3D print</span><span class="finished">Prototype</span>
+  </div>
+</div>
+
+<style>
+  .study {
+    --edge: #293533;
+    --board: #418675;
+    --trace: #ffdda2;
+    --housing: #ffbc58;
+    --rim: #9bada4;
+    --glass: #304c58;
+    --led: #adf69a;
+    height: 100%;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  :global([data-blueprint='on']) .study {
+    --edge: var(--muted);
+    --board: var(--sheet);
+    --trace: var(--orange);
+    --housing: var(--surface);
+    --rim: var(--pencil);
+    --glass: var(--sheet);
+    --led: var(--orange);
+  }
+  svg { width: 100%; height: 100%; }
+  .captions { display: grid; text-align: center; font: 600 .625rem/1.2 var(--mono); color: var(--muted); }
+  .captions span { grid-area: 1 / 1; }
+  .sketch, .electronics, .print, .print-label, .nozzle { opacity: 0; }
+  :global(.j-pending) .sketch { opacity: 1; }
+  :global(.j-pending) .finished { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.j-arrived) .study { --cycle: 4.8s linear both; }
+    :global(.j-arrived) .sketch { animation: sketch-stage var(--cycle); }
+    :global(.j-arrived) .electronics { animation: board-stage var(--cycle); }
+    :global(.j-arrived) .print-label { animation: print-stage var(--cycle); }
+    :global(.j-arrived) .print { animation: print-stage var(--cycle), build-layers var(--cycle); }
+    :global(.j-arrived) .nozzle { animation: print-stage var(--cycle), lay-filament var(--cycle); }
+    :global(.j-arrived) .finished { animation: power-on var(--cycle); }
+  }
+  @keyframes sketch-stage { 0%, 20% { opacity: 1; } 24%, 100% { opacity: 0; } }
+  @keyframes board-stage { 0%, 20%, 50%, 100% { opacity: 0; } 24%, 46% { opacity: 1; } }
+  @keyframes print-stage { 0%, 46%, 80%, 100% { opacity: 0; } 50%, 76% { opacity: 1; } }
+  @keyframes build-layers { 0%, 46% { clip-path: inset(87% 0 0); } 76%, 100% { clip-path: inset(33% 0 0); } }
+  @keyframes lay-filament {
+    0%, 46% { transform: translate(26px, 80px); }
+    54% { transform: translate(120px, 65px); }
+    62% { transform: translate(26px, 50px); }
+    70% { transform: translate(120px, 34px); }
+    76%, 100% { transform: translate(40px, 22px); }
+  }
+  @keyframes power-on { 0%, 76% { opacity: 0; } 82%, 100% { opacity: 1; } }
+</style>
