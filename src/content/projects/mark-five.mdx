@@ -18,7 +18,7 @@ On later trips the robot reuses the saved map. It starts up knowing it is parked
 
 The test that mattered most was a doorway. The cart is about 40 cm wide and the doorway leaves only a little room on each side. On the current map, the robot drove from its dock through the doorway into the corridor along a 7.75 m route and stopped about 6 cm and 1.3° from the goal.
 
-## From tank treads to a utility cart
+## A new body and a new sensor
 
 The first Mark Five was a small tracked rover with a 3D-printed arm on top, driven by an Arduino and a Jetson Nano.
 
@@ -78,7 +78,7 @@ Two sources of position information run side by side. Wheel encoders and a gyros
 
 The two layers check each other. On the current map, with the robot parked at its dock, 92% of lidar points land within 10 cm of a mapped wall.
 
-## From a goal to the wheels
+## Layers between a goal and the motors
 
 A navigation goal passes through several layers before it moves a motor. Each layer can slow the robot down or stop it.
 
