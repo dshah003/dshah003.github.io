@@ -71,24 +71,24 @@ test.describe('Journey accessibility', () => {
   });
 
   test('upcoming stops are hidden visually but stay in the accessibility tree', async ({ page }) => {
-    const patentStop = page.locator('#stop-9');
-    await expect(patentStop).toHaveClass(/j-pending/);
-    await expect(patentStop.locator('.j-card')).toHaveCSS('opacity', '0');
+    const lastStop = page.locator('#stop-9');
+    await expect(lastStop).toHaveClass(/j-pending/);
+    await expect(lastStop.locator('.j-card')).toHaveCSS('opacity', '0');
     // Screen readers still get every stop's heading and text.
     const tree = await page.locator('.j-stops').ariaSnapshot();
-    for (const title of ['B.E. in Mechatronics', 'Masters in Robotics', 'Partial depalletization', 'Still building.']) {
+    for (const title of ['B.E. in Mechatronics', 'Masters in Robotics', 'Honeywell Intelligrated', 'Still building.']) {
       expect(tree).toContain(title);
     }
-    expect(tree).toContain('Read the patent');
+    expect(tree).toContain('Explore my Workshop');
   });
 
   test('Tab reaches a link in an upcoming stop and reveals it', async ({ page }) => {
-    const patent = page.getByRole('link', { name: 'Read the patent ↗' });
-    for (let i = 0; i < 80 && !(await patent.evaluate(el => el === document.activeElement)); i++) {
+    const workshop = page.locator('#stop-9').getByRole('link', { name: 'Explore my Workshop ↗' });
+    for (let i = 0; i < 80 && !(await workshop.evaluate(el => el === document.activeElement)); i++) {
       await page.keyboard.press('Tab');
     }
-    await expect(patent).toBeFocused();
-    await expect(patent).toBeInViewport();
+    await expect(workshop).toBeFocused();
+    await expect(workshop).toBeInViewport();
     await expect(page.locator('#stop-9 .j-card')).toHaveCSS('opacity', '1');
   });
 });

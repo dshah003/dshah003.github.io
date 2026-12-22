@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import mdx from '@astrojs/mdx';
+import sitemap from '@astrojs/sitemap';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { themeInit } from './src/scripts/theme-init.mjs';
@@ -17,7 +18,12 @@ export default defineConfig({
   output: 'static',
   server: { host: true, port: 4321 },
   devToolbar: { enabled: false },
-  integrations: [react(), mdx()],
+  integrations: [
+    react(),
+    mdx(),
+    // sitemap-index.xml for search engines; the 404 page stays out (it is also noindex).
+    sitemap({ filter: (page) => !/\/404\/?$/.test(new URL(page).pathname) }),
+  ],
   // Content-Security-Policy <meta> for production builds. Astro hashes its own inline scripts and
   // styles; everything else must come from this origin or be listed here.
   security: {

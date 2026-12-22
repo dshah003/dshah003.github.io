@@ -9,9 +9,11 @@ import { themeInit } from '../scripts/theme-init.mjs';
 interface Props {
   title: string;
   description?: string;
+  /** Keep the page out of search results (and the sitemap), e.g. the 404 page. */
+  noindex?: boolean;
 }
 
-const { title, description = maker.identity + ' ' + maker.tagline } = Astro.props;
+const { title, description = maker.identity + ' ' + maker.tagline, noindex = false } = Astro.props;
 const pageTitle = `${title} · ${maker.name}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -20,12 +22,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   <Fragment slot="head">
     <meta name="description" content={description} />
     <title>{pageTitle}</title>
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={maker.name} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
+    {!noindex && <meta property="og:url" content={canonical} />}
     <meta name="twitter:card" content="summary" />
     <link rel="icon" href="/mark.svg" />
     <script is:inline set:html={themeInit} />
