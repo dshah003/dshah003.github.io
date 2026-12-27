@@ -1,0 +1,29 @@
+---
+// A real link, so it still works (as an instant jump) without JavaScript.
+---
+<div class="to-top"><a href="#top" aria-label="Back to top" title="Back to top"><span aria-hidden="true">↑</span></a></div>
+<script>
+ const link = document.querySelector<HTMLAnchorElement>('.to-top a')!;
+ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+ // Appears once the reader is a full screen down the page.
+ const sync = () => link.toggleAttribute('data-shown', scrollY > innerHeight);
+ addEventListener('scroll', sync, { passive: true });
+ addEventListener('resize', sync);
+ sync();
+ link.addEventListener('click', event => {
+   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+   event.preventDefault();
+   // Keyboard and screen reader users continue from the top too, not from the end of the page.
+   document.querySelector<HTMLElement>('header .brand')?.focus({ preventScroll: true });
+   scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' });
+ });
+</script>
+<style>
+ /* Zero-height and sticky, so it takes no space and comes to rest above the footer instead of covering its links. */
+ .to-top {position:sticky;bottom:.25rem;height:0;z-index:4}
+ a {position:absolute;bottom:.75rem;right:max(1rem,env(safe-area-inset-right));display:grid;place-items:center;width:2.75rem;height:2.75rem;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--ink);font:1.2rem/1 var(--mono);box-shadow:0 2px 8px #0003}
+ a:hover {border-color:var(--amber);text-decoration:none}
+ @media (scripting:enabled) {a:not([data-shown]) {visibility:hidden;opacity:0}}
+ @media (prefers-reduced-motion:no-preference) {a {transition:opacity .2s,visibility .2s}}
+ @media print {.to-top {display:none}}
+</style>

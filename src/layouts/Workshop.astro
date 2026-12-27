@@ -1,6 +1,7 @@
 ---
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import BackToTop from '../components/BackToTop.astro';
 import '../styles/global.css';
 import { maker } from '../data/workshop';
 import Base from './Base.astro';
@@ -38,5 +39,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <div class="sheet-key" aria-hidden="true"><span>Drawing index / {title}</span><span>DS · Schematic view</span></div>
     <slot />
   </main>
+  <BackToTop />
   <Footer />
 </Base>

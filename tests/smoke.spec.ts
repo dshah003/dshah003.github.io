@@ -93,6 +93,62 @@ test.describe('Journey accessibility', () => {
   });
 });
 
+test.describe('Back to top', () => {
+  for (const route of ['/workshop/mark-five/', '/journey/']) {
+    test(`returns to the top and moves focus there: ${route}`, async ({ page }) => {
+      await watch(page);
+      await page.goto(route);
+      if (route === '/journey/') await expect(page.locator('#journey')).toHaveClass(/j-ready/, { timeout: 15_000 });
+      const link = page.getByRole('link', { name: 'Back to top' });
+      await expect(link).toBeHidden();
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(link).toBeVisible();
+      // At the end of the page it must rest above the footer, not over its links.
+      const [button, footer] = [await link.boundingBox(), await page.locator('footer').boundingBox()];
+      expect(button!.y + button!.height).toBeLessThanOrEqual(footer!.y);
+      await link.click();
+      await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 10_000 }).toBe(0);
+      await expect(link).toBeHidden();
+      await expect(page.locator('header .brand')).toBeFocused();
+    });
+  }
+
+  test('works without JavaScript', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    const page = await context.newPage();
+    await page.goto('/workshop/mark-five/');
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    await page.getByRole('link', { name: 'Back to top' }).click();
+    await expect(page.locator('header .brand')).toBeInViewport();
+    await context.close();
+  });
+});
+
+test.describe('Journey driving', () => {
+  test.beforeEach(async ({ page }) => {
+    await watch(page);
+    await page.goto('/journey/');
+    await expect(page.locator('#journey')).toHaveClass(/j-ready/, { timeout: 15_000 });
+  });
+
+  test('an arrow key drives to the next stop at an unhurried pace', async ({ page }) => {
+    const started = Date.now();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('.j-count')).toHaveText(/^02/, { timeout: 10_000 });
+    expect(Date.now() - started).toBeGreaterThan(1000);
+  });
+
+  test('the wheel takes over from an arrow-key drive', async ({ page }) => {
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(400);
+    await page.mouse.move(400, 400);
+    await page.mouse.wheel(0, -2000);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+});
+
 // Screenshots for visual review: test-results/screens/<width>-<theme>/<page>.png
 const screens = ['/', '/workshop/', '/workshop/backyard-birdwatch/', '/lab/', '/journey/', '/about/', '/no-such-page/'];
 for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 800 }]] as const) {
