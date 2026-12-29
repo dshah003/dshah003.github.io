@@ -1,48 +1,198 @@
-<section class="terminal panel"><small>visitor@workshop ~</small><h2>Workshop terminal</h2>
-<p>Type <code>help</code> for commands or <code>dash help</code> to meet DASH.</p>
-<form hidden><label for="command"><span aria-hidden="true">❯</span><span class="sr-only">Workshop command</span></label><input id="command" autocomplete="off" spellcheck="false" maxlength="80" placeholder="help"/><button>Run ↵</button></form>
-<output aria-live="polite"></output><a hidden class="secondary" href="#hero-dash">View DASH ↑</a><noscript>Use the main navigation to explore the workshop.</noscript></section>
+<section class="terminal panel" aria-labelledby="terminal-title">
+<h2 id="terminal-title" class="sr-only">Workshop terminal</h2>
+<div class="terminal-bar" aria-hidden="true">visitor@workshop: ~</div>
+<div class="terminal-screen">
+<div class="terminal-log" role="log"><p>Workshop terminal. Type <kbd>help</kbd> for commands or <kbd>dash help</kbd> to meet DASH.</p></div>
+<form hidden><label for="command"><span class="prompt" aria-hidden="true"><span class="host"><b>visitor@workshop</b>:</span><i>~</i>$</span><span class="sr-only">Workshop command</span></label><span class="terminal-line"><input id="command" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="80" aria-describedby="command-keys"/></span><span id="command-keys" hidden>Tab completes a command. To leave the terminal, press Escape to clear the line, then Tab.</span></form>
+<noscript>Use the main navigation to explore the workshop.</noscript>
+</div></section>
 <script>
 import { sections, maker } from '../data/workshop';
-const form = document.querySelector<HTMLFormElement>('.terminal form')!;
+const screen = document.querySelector<HTMLElement>('.terminal-screen')!;
+const log = screen.querySelector<HTMLElement>('.terminal-log')!;
+const form = screen.querySelector('form')!;
 const input = form.querySelector('input')!;
-const output = document.querySelector<HTMLOutputElement>('.terminal output')!;
-const routes = new Map<string,string>([['home','/'], ...sections.map(s => [s.slug, '/'+s.slug+'/'] as [string,string])]);
+const line = form.querySelector<HTMLElement>('.terminal-line')!;
+const prompt = form.querySelector('.prompt')!;
+const slugs = sections.map(s => s.slug as string);
+const routes = new Map<string,string>([['home','/'], ...slugs.map(slug => [slug, '/'+slug+'/'] as [string,string])]);
+
 // DASH is optional: on a page without the hero robot, dash commands report that it is absent.
 const robot = document.getElementById('hero-dash') as (HTMLElement & { paused?: boolean; still?: boolean }) | null;
-const view = document.querySelector<HTMLAnchorElement>('.terminal a')!;
 const actions = ['wave', 'inspect', 'scan', 'sleep', 'drive', 'lift', 'butterfly', 'drone', 'tools', 'tinker', 'rear', 'charge', 'reset', 'pause', 'resume'];
-const help = 'Type dash followed by ' + ['help', 'status', ...actions].join(' · ');
 let feedback = '';
 robot?.addEventListener('dash:state', event => {
   feedback = (event as CustomEvent<{label:string}>).detail.label;
 });
+// One link, moved to the newest DASH reply, so old ones don't pile up as tab stops.
+const view = document.createElement('a');
+view.href = '#hero-dash';
+view.textContent = 'View DASH ↑';
+
+function print(text: string, link?: HTMLElement) {
+  const row = document.createElement('p');
+  row.append(text);
+  if (link) row.append('\n', link);
+  log.append(row);
+}
+function echo() {
+  const row = document.createElement('p');
+  row.append(prompt.cloneNode(true), ' ' + input.value);
+  log.append(row);
+  return row;
+}
+const toEnd = () => { screen.scrollTop = screen.scrollHeight; };
 
 function dash(action: string) {
-  if (!action || action === 'help') return help;
-  if (action !== 'status' && !actions.includes(action)) return 'Unknown action. Type dash help.';
-  if (!robot) return 'DASH is not on this page. Type home to find DASH.';
-  view.hidden = false;
-  if (robot.hasAttribute('fallback')) return 'DASH is using the static illustration.';
-  if (!customElements.get('dash-robot')) return 'DASH is offline. View the hero to load the robot.';
+  if (!action || action === 'help') return print("Type 'dash' followed by an action:\n" + ['help', 'status', ...actions].join('  '));
+  if (action !== 'status' && !actions.includes(action)) return print(`dash: ${action}: unknown action. Type 'dash help'.`);
+  if (!robot) return print("DASH is not on this page. Type 'home' to find DASH.");
+  if (robot.hasAttribute('fallback')) return print('DASH is using the static illustration.', view);
+  if (!customElements.get('dash-robot')) return print('DASH is offline. View the hero to load the robot.', view);
   if (action !== 'status') {
     window.dispatchEvent(new CustomEvent('dash:command', {
       detail: { id: robot.id, command: 'dash ' + action, target: action === 'lift' ? document.getElementById('dash-load') : undefined }
     }));
   }
   const playback = robot.paused ? 'paused' : robot.still ? 'reduced motion' : 'enabled';
-  return ['DASH', robot.dataset.state, feedback, playback].filter(Boolean).join(' · ');
+  print(['DASH', robot.dataset.state, feedback, playback].filter(Boolean).join(' · '), view);
+}
+
+function cd(target: string) {
+  const name = target.replace(/^(~|\.)?\/+/, '').replace(/\/+$/, '');
+  if (['', '~', '.', '..', 'home'].includes(name)) {
+    if (location.pathname !== '/') location.assign('/');
+  } else if (routes.has(name)) location.assign(routes.get(name)!);
+  else print(`cd: ${target}: No such file or directory`);
+}
+
+const history: string[] = [];
+const commands: Record<string, (args: string) => void> = {
+  help: () => {
+    const list = document.createElement('dl');
+    for (const [name, does] of [
+      ['cd <section>', 'open a section: ' + slugs.join(', ')],
+      ['ls', 'list the sections'],
+      ['dash <action>', "play with DASH the robot (try 'dash help')"],
+      ['whoami', 'meet the maker'],
+      ['pwd', 'show where you are'],
+      ['history', 'list the commands you typed'],
+      ['clear', 'clear the screen'],
+    ]) {
+      const term = document.createElement('dt');
+      const details = document.createElement('dd');
+      term.textContent = name;
+      details.textContent = does;
+      list.append(term, details);
+    }
+    log.append(list);
+  },
+  ls: args => {
+    const path = args.split(/\s+/).find(arg => arg && !arg.startsWith('-'));
+    const name = path?.replace(/^(~|\.)?\/+/, '').replace(/\/+$/, '');
+    if (!name || name === '~' || name === '.') print(slugs.map(slug => slug + '/').join('  '));
+    else if (slugs.includes(name)) print(`Type 'cd ${name}' to look inside.`);
+    else print(`ls: cannot access '${path}': No such file or directory`);
+  },
+  cd,
+  pwd: () => print('/home/visitor'),
+  history: () => print(history.map((entry, i) => String(i + 1).padStart(4) + '  ' + entry).join('\n')),
+  whoami: () => print(maker.name + ' — ' + maker.identity),
+  clear: () => log.replaceChildren(),
+  dash,
+};
+
+let recall = 0;
+// Unsent text by history position, so moving through history never loses an edit.
+const edits = new Map<number, string>();
+function resetRecall() {
+  recall = history.length;
+  edits.clear();
+}
+function setInput(value: string) {
+  input.value = value;
+  input.setSelectionRange(value.length, value.length);
 }
 
 form.hidden = false;
 form.addEventListener('submit', event => {
- event.preventDefault();
- const command = input.value.trim().toLowerCase();
- view.hidden = true;
- const destination = routes.get(command);
- if (destination) { location.assign(destination); return; }
- const messages = new Map([['help', [...routes.keys(),'whoami','dash help','clear'].join(' · ')], ['whoami', maker.name + ' — ' + maker.identity], ['clear','']]);
- output.textContent = /^dash(\s|$)/.test(command) ? dash(command.slice(4).trim()) : messages.get(command) ?? 'Unknown command. Type help to see the list.';
- input.value = '';
+  event.preventDefault();
+  const typed = input.value.trim();
+  const row = echo();
+  input.value = '';
+  if (typed) {
+    history.push(typed);
+    const [name, ...args] = typed.toLowerCase().split(/\s+/);
+    if (routes.has(name) && !args.length) location.assign(routes.get(name)!);
+    else if (Object.hasOwn(commands, name)) commands[name](args.join(' '));
+    else print(`${name}: command not found. Type 'help' for a list.`);
+  }
+  resetRecall();
+  // Output taller than the window starts at its first line; anything shorter ends at the prompt.
+  toEnd();
+  screen.scrollTop += Math.min(0, row.getBoundingClientRect().top - screen.getBoundingClientRect().top);
+  placeCursor();
 });
+
+// Trailing spaces mark commands that take an argument.
+const names = [...routes.keys(), ...Object.keys(commands).map(name => name === 'cd' || name === 'dash' ? name + ' ' : name)];
+const withArguments = [...slugs.map(slug => 'cd ' + slug), ...['help', 'status', ...actions].map(action => 'dash ' + action)];
+let listed = '';
+/** Completes the line like a shell. Returns false on an empty line, so Tab can leave the field. */
+function complete() {
+  const typed = input.value.trimStart().toLowerCase();
+  if (!input.value) return false;
+  const matches = (typed.includes(' ') ? withArguments : names).filter(entry => entry.startsWith(typed));
+  if (!matches.length) return true;
+  if (!typed) return true;
+  let shared = matches[0];
+  while (!matches.every(entry => entry.startsWith(shared))) shared = shared.slice(0, -1);
+  if (shared.length > typed.length) { setInput(shared); return true; }
+  // Several choices: list them once, until the line changes.
+  if (matches.length === 1 || listed === typed) return true;
+  listed = typed;
+  echo();
+  print(matches.map(entry => entry.trim().split(' ').pop()).join('  '));
+  toEnd();
+  return true;
+}
+
+input.addEventListener('input', () => { listed = ''; toEnd(); });
+input.addEventListener('blur', () => { listed = ''; });
+input.addEventListener('keydown', event => {
+  if (event.isComposing || event.altKey || event.metaKey) return;
+  if (event.ctrlKey) {
+    if (event.key.toLowerCase() !== 'l' || event.shiftKey) return;
+    log.replaceChildren();
+  } else if (event.shiftKey) return;
+  else if (event.key === 'Tab') { if (!complete()) return; }
+  else if (event.key === 'Escape') { setInput(''); listed = ''; resetRecall(); }
+  else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    edits.set(recall, input.value);
+    recall = Math.min(history.length, Math.max(0, recall + (event.key === 'ArrowUp' ? -1 : 1)));
+    setInput(edits.get(recall) ?? history[recall] ?? '');
+  } else if (event.key === 'PageUp' || event.key === 'PageDown') {
+    screen.scrollTop += (event.key === 'PageUp' ? -.8 : .8) * screen.clientHeight;
+  } else return;
+  event.preventDefault();
+  if (!event.key.startsWith('Page')) toEnd();
+  placeCursor();
+});
+
+// Clicking anywhere focuses the prompt, unless the visitor is selecting text or following a link.
+screen.addEventListener('click', event => {
+  if ((event.target as Element).closest('a, input') || getSelection()?.toString()) return;
+  input.focus({ preventScroll: true });
+});
+
+// The block cursor is drawn in CSS; the font is monospaced, so its position is a character count.
+function placeCursor() {
+  requestAnimationFrame(() => {
+    const at = input.selectionDirection === 'backward' ? input.selectionStart : input.selectionEnd;
+    line.style.setProperty('--column', String(at ?? 0));
+    line.style.setProperty('--scrolled', input.scrollLeft + 'px');
+  });
+}
+for (const type of ['input', 'keydown', 'pointerup', 'focus', 'select', 'scroll']) input.addEventListener(type, placeCursor);
+document.addEventListener('selectionchange', () => { if (document.activeElement === input) placeCursor(); });
 </script>
