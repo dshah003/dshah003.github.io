@@ -1,7 +1,7 @@
 ---
 import AtomWorkbench from '../components/AtomWorkbench.astro';
 import Layout from '../layouts/Workshop.astro';
-import { profiles } from '../data/workshop';
+import { honeywellRole, profiles } from '../data/workshop';
 ---
 <Layout title="Journey" description="A trail through mechatronics, robotics research and warehouse automation with DASH.">
 <div id="journey">
@@ -86,10 +86,10 @@ import { profiles } from '../data/workshop';
     <div class="j-marker" aria-hidden="true"><span>08</span></div>
     <div class="j-exhibit" aria-hidden="true"><img alt="" loading="lazy" decoding="async" src="/journey/model7.webp"><img alt="" loading="lazy" decoding="async" class="j-wire" src="/journey/wire7.webp"></div>
     
-    <button class="j-sign" type="button" aria-label="Go to Honeywell Intelligrated"><span>2020 – 2025</span>Honeywell ↓</button>
+    <button class="j-sign" type="button" aria-label={`Go to ${honeywellRole.employer}`}><span>{honeywellRole.dates}</span>Honeywell ↓</button>
     <article class="j-card">
-      <div class="j-meta"><span>2020 – 2025</span><span>Robotics software engineer</span></div>
-      <h2 id="title-7">Honeywell Intelligrated</h2><h3>Warehouse robotics</h3>
+      <div class="j-meta"><span>{honeywellRole.dates}</span><span>{honeywellRole.title}</span></div>
+      <h2 id="title-7">{honeywellRole.employer}</h2><h3>Warehouse robotics</h3>
       <p>I developed perception software for robots that unload trucks and take mixed cartons off pallets. I also built tools that let an operator step in remotely when a robot couldn’t identify a pick.</p>
       
     </article></section><section class="j-stop" id="stop-9" aria-labelledby="title-8">

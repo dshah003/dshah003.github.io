@@ -1,4 +1,9 @@
 export const maker = { name: 'Darshan Shah', tagline: 'Always building something.', identity: 'Engineer, maker and explorer.' };
+export const honeywellRole = {
+  employer: 'Honeywell Intelligrated',
+  dates: '2020-Current',
+  title: 'Advanced Robotics Software Engineer',
+};
 export const profiles = {
   GitHub: 'https://github.com/dshah003',
   Medium: 'https://medium.com/@darshan.rajvi.shah',
